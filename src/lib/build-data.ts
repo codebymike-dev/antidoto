@@ -5,6 +5,7 @@ import { companyFilter, LIVE_CODE } from "./scope";
 import { BUILDS, buildMissionId, getBuild, type BuildDef, type BuildTextOverride, type BuildTexts } from "./bricks/challenges";
 import { decodeBuild } from "./bricks/codec";
 import { getKit, type KitDef } from "./bricks/kits";
+import { effectiveTimeLimit } from "./bricks/expo";
 import type { Brick } from "./bricks/world";
 
 /** Qué reto de construcción usa una misión; null si es otra clase de actividad. */
@@ -20,6 +21,21 @@ export async function participationKit(participationId: string): Promise<KitDef 
     [participationId],
   );
   return row ? getKit(row.kit_key) : null;
+}
+
+/**
+ * El tiempo para construir que vale para una participación: el que el admin le puso al código
+ * (fase 9) o, si no lo cambió, el del reto. null = sin reloj.
+ */
+export async function participationTimeLimit(participationId: string, def: BuildDef): Promise<number | null> {
+  const row = await one<{ has: number; build_seconds: number | null }>(
+    `SELECT (t.activity_code_id IS NOT NULL) AS has, t.build_seconds
+     FROM participations p LEFT JOIN activity_code_timing t ON t.activity_code_id = p.activity_code_id
+     WHERE p.id = ?`,
+    [participationId],
+  );
+  const override = row && Number(row.has) === 1 ? (row.build_seconds === null ? null : Number(row.build_seconds)) : undefined;
+  return effectiveTimeLimit(def.timeLimit, override);
 }
 
 export async function loadBuildOverride(key: string): Promise<BuildTextOverride> {
@@ -109,6 +125,7 @@ export interface WorkSummary {
   participationId: string;
   title: string | null;
   phrase: string | null;
+  argument: string | null;
   brickCount: number;
   bricks: Brick[];
   hasImage: boolean;
@@ -116,9 +133,10 @@ export interface WorkSummary {
 }
 
 export async function loadWork(participationId: string): Promise<WorkSummary | null> {
-  const row = await one<{ data: ArrayBuffer | null; title: string | null; phrase: string | null; brick_count: number; has_image: number; submitted_at: string | null }>(
-    `SELECT data, title, phrase, brick_count, image IS NOT NULL AS has_image, submitted_at
-     FROM brick_works WHERE participation_id = ?`,
+  const row = await one<{ data: ArrayBuffer | null; title: string | null; phrase: string | null; argument: string | null; brick_count: number; has_image: number; submitted_at: string | null }>(
+    `SELECT w.data, w.title, w.phrase, a.body AS argument, w.brick_count, w.image IS NOT NULL AS has_image, w.submitted_at
+     FROM brick_works w LEFT JOIN brick_work_arguments a ON a.participation_id = w.participation_id
+     WHERE w.participation_id = ?`,
     [participationId],
   );
   if (!row) return null;
@@ -132,6 +150,7 @@ export async function loadWork(participationId: string): Promise<WorkSummary | n
     participationId,
     title: row.title,
     phrase: row.phrase,
+    argument: row.argument,
     brickCount: Number(row.brick_count),
     bricks,
     hasImage: Number(row.has_image) === 1,
@@ -145,6 +164,8 @@ export interface GalleryWork {
   empresa: string;
   title: string | null;
   phrase: string | null;
+  /** La argumentación que escribió al entregar (fase 9); null en los retos que no la piden. */
+  argument: string | null;
   brickCount: number;
   submittedAt: string;
   /** Su autor prefirió no mostrarla en el mural. */
@@ -160,13 +181,15 @@ export async function listWorks(missionId: string, user: AdminUser): Promise<Gal
     empresa: string;
     title: string | null;
     phrase: string | null;
+    argument: string | null;
     brick_count: number;
     submitted_at: string;
     hidden: number;
   }>(
-    `SELECT w.participation_id, p.participant_name, c.name AS empresa, w.title, w.phrase, w.brick_count, w.submitted_at,
+    `SELECT w.participation_id, p.participant_name, c.name AS empresa, w.title, w.phrase, a.body AS argument, w.brick_count, w.submitted_at,
             EXISTS (SELECT 1 FROM brick_work_hidden h WHERE h.participation_id = w.participation_id) AS hidden
      FROM brick_works w
+     LEFT JOIN brick_work_arguments a ON a.participation_id = w.participation_id
      JOIN participations p ON p.id = w.participation_id
      JOIN activity_codes ac ON ac.id = p.activity_code_id
      JOIN companies c ON c.id = ac.company_id
@@ -180,6 +203,7 @@ export async function listWorks(missionId: string, user: AdminUser): Promise<Gal
     empresa: r.empresa,
     title: r.title,
     phrase: r.phrase,
+    argument: r.argument,
     brickCount: Number(r.brick_count),
     submittedAt: r.submitted_at,
     hidden: Number(r.hidden) === 1,

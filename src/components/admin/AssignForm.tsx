@@ -10,11 +10,13 @@ import BuildThumb from "@/components/bricks/BuildThumb";
 import type { BuildKind } from "@/lib/bricks/challenges";
 import type { ExperienceDef } from "@/lib/experiences/types";
 import { CARGO_LIMITS, DEFAULT_CARGOS } from "@/lib/profile";
+import { EXPO_TIME } from "@/lib/bricks/expo";
+import TimingFields from "./TimingFields";
 
 interface Props {
   companies: { id: number; name: string }[];
   /** Escenas y retos de construcción: cada uno con su miniatura. */
-  activities: { key: string; thumb: { scene: ExperienceDef["scene"] } | { build: BuildKind }; title: string; detail: string; kit?: boolean }[];
+  activities: { key: string; thumb: { scene: ExperienceDef["scene"] } | { build: BuildKind }; title: string; detail: string; kit?: boolean; timeLimit?: number | null }[];
   defaultCompany: number | null;
   defaultActivity: string | null;
   /** Cargos del último código de cada empresa, para proponerlos otra vez. */
@@ -26,7 +28,13 @@ interface Props {
 export default function AssignForm({ companies, activities, defaultCompany, defaultActivity, cargosByCompany, kits }: Props) {
   const [state, action, pending] = useActionState<AssignState, FormData>(assignActivity, null);
   const [activity, setActivity] = useState(defaultActivity);
-  const withKit = !!activities.find((a) => a.key === activity)?.kit;
+  const chosen = activities.find((a) => a.key === activity);
+  const withKit = !!chosen?.kit;
+  // Solo los retos de construcción traen timeLimit (null = sin reloj); las escenas no lo tienen.
+  const withTiming = chosen !== undefined && chosen.timeLimit !== undefined;
+  const stepKit = 3;
+  const stepTiming = withKit ? 4 : 3;
+  const stepDate = stepTiming + (withTiming ? 1 : 0);
   const cargosFor = (id: number | null) => ((id && cargosByCompany[id]) || DEFAULT_CARGOS).join("\n");
   const [askCargo, setAskCargo] = useState(true);
   const [cargos, setCargos] = useState(() => cargosFor(defaultCompany));
@@ -112,7 +120,7 @@ export default function AssignForm({ companies, activities, defaultCompany, defa
       {withKit && (
         <fieldset data-guide="asignar-kit" style={fieldset}>
           <legend style={legend}>
-            <Step n={3} /> ¿Con qué kit de piezas?
+            <Step n={stepKit} /> ¿Con qué kit de piezas?
           </legend>
           <span style={{ fontSize: 12.5, color: colors.muted, marginTop: -4, lineHeight: 1.5 }}>
             Cada participante construye solo con las piezas de la bolsa o caja, en sus colores y cantidades.
@@ -136,9 +144,21 @@ export default function AssignForm({ companies, activities, defaultCompany, defa
         </fieldset>
       )}
 
+      {withTiming && (
+        <fieldset data-guide="asignar-tiempo" style={fieldset}>
+          <legend style={legend}>
+            <Step n={stepTiming} /> ¿Cuánto tiempo?
+          </legend>
+          <div style={{ ...card, padding: "14px 16px" }}>
+            {/* La key cambia con el reto: cada uno propone su propio reloj. */}
+            <TimingFields key={chosen!.key} build={chosen!.timeLimit ?? null} expo={EXPO_TIME.default} />
+          </div>
+        </fieldset>
+      )}
+
       <fieldset data-guide="asignar-fecha" style={fieldset}>
         <legend style={legend}>
-          <Step n={withKit ? 4 : 3} /> ¿Hasta cuándo se puede jugar?&nbsp;<span style={{ fontWeight: 400, color: colors.muted, fontSize: 13 }}>(opcional)</span>
+          <Step n={stepDate} /> ¿Hasta cuándo se puede jugar?&nbsp;<span style={{ fontWeight: 400, color: colors.muted, fontSize: 13 }}>(opcional)</span>
         </legend>
         <input
           type="date"
@@ -151,7 +171,7 @@ export default function AssignForm({ companies, activities, defaultCompany, defa
 
       <fieldset data-guide="asignar-datos" style={fieldset}>
         <legend style={legend}>
-          <Step n={withKit ? 5 : 4} /> ¿Qué datos le pedimos a cada participante?
+          <Step n={stepDate + 1} /> ¿Qué datos le pedimos a cada participante?
         </legend>
         <span style={{ fontSize: 12.5, color: colors.muted, marginTop: -4, lineHeight: 1.5 }}>
           Se piden en la bienvenida, siempre con listas para elegir: así los resultados se pueden filtrar por cargo y por lugar sin nombres

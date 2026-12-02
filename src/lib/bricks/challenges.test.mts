@@ -78,14 +78,22 @@ test("una obra se valida contra la base, el límite de piezas y el catálogo", (
   assert.ok(!validateWork(torre, new Uint8Array([9, 9, 9])).ok, "basura");
 });
 
-test("título y frase se piden solo en los retos con historia", () => {
-  const libre = getBuild("construccion-libre")!;
+test("título y argumentación se piden en los retos creativos, no en los de destreza", () => {
+  const torre = getBuild("la-torre")!;
   const metafora = getBuild("metafora-buen-dia")!;
-  assert.deepEqual(validateStory(libre, { title: "x", phrase: "y" }), { ok: true, value: { title: null, phrase: null } });
-  assert.ok(!validateStory(metafora, { title: "", phrase: "algo" }).ok);
-  assert.ok(!validateStory(metafora, { title: "Puente", phrase: "   " }).ok);
-  const ok = validateStory(metafora, { title: "  El   puente ", phrase: "Nos une" });
-  assert.deepEqual(ok, { ok: true, value: { title: "El puente", phrase: "Nos une" } });
+  const argumento = `${"Cada pieza roja es una persona del equipo. ".repeat(4)}\n\n${"El puente es lo que nos falta. ".repeat(3)}`;
+  assert.deepEqual(validateStory(torre, { title: "x", phrase: "y", argument: "z" }), { ok: true, value: { title: null, phrase: null, argument: null } });
+  assert.ok(!validateStory(metafora, { title: "", phrase: null, argument: argumento }).ok, "sin título");
+  assert.ok(!validateStory(metafora, { title: "Puente", phrase: null, argument: "Corta" }).ok, "argumentación muy corta");
+  const ok = validateStory(metafora, { title: "  El   puente ", phrase: "se ignora", argument: argumento });
+  assert.ok(ok.ok);
+  if (ok.ok) {
+    assert.equal(ok.value.title, "El puente");
+    assert.equal(ok.value.phrase, null);
+    assert.equal(ok.value.argument?.split("\n\n").length, 2);
+  }
+  // Ningún reto de destreza pide argumentación: no hay nada que contar en una torre de 90 s.
+  for (const def of BUILDS) if (def.kind === "replicar" || def.kind === "presupuesto") assert.equal(def.argument, false, def.key);
 });
 
 test("los textos editados se limpian y se validan", () => {

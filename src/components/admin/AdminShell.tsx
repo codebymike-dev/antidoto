@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/lib/actions";
 import { colors, LOGO_SRC } from "@/lib/theme";
-import { BuildingIcon, DocIcon, GearIcon, HomeIcon, KeyIcon, LibraryIcon, LogoutIcon, PlayIcon } from "@/components/icons";
+import { BuildingIcon, DocIcon, GearIcon, GridIcon, HomeIcon, KeyIcon, LibraryIcon, LogoutIcon, PlayIcon } from "@/components/icons";
+import { BRICKS_VISIBLE } from "@/lib/bricks/visible";
 import NavPill from "@/components/motion/NavPill";
 import NotificationsBell from "./NotificationsBell";
 import Toaster from "./Toaster";
@@ -29,12 +30,13 @@ export default function AdminShell({ roleTitle, roleSubtitle, showDocs, ownCompa
   const navDocsOn = pathname.startsWith("/admin/docs");
   const navSettingsOn = pathname.startsWith("/admin/ajustes");
   const navAccountOn = pathname.startsWith("/admin/cuenta");
+  const navWorksOn = pathname.startsWith("/admin/obras");
   // Los resultados de una actividad en todas las empresas se abren desde la biblioteca.
   const navLibraryOn =
     pathname.startsWith("/admin/biblioteca") || (!isEmpresa && pathname.startsWith("/admin/actividades"));
   const navCompaniesOn =
     pathname.startsWith("/admin/empresas") || pathname.startsWith("/admin/asignar") || (isEmpresa && pathname.startsWith("/admin/actividades"));
-  const navHomeOn = !navGamesOn && !navDocsOn && !navSettingsOn && !navLibraryOn && !navCompaniesOn && !navAccountOn;
+  const navHomeOn = !navGamesOn && !navDocsOn && !navSettingsOn && !navLibraryOn && !navCompaniesOn && !navAccountOn && !navWorksOn;
   const roleInitial = roleSubtitle === "Acceso total" ? "S" : roleSubtitle.charAt(0).toUpperCase();
   // En pantallas angostas el menú es un cajón (ver .admin-nav en globals.css).
   const [menuOpen, setMenuOpen] = useState(false);
@@ -176,6 +178,12 @@ export default function AdminShell({ roleTitle, roleSubtitle, showDocs, ownCompa
             <LibraryIcon />
             Biblioteca
           </Link>
+          {BRICKS_VISIBLE && (
+            <Link href="/admin/obras" className={navWorksOn ? "btn-navlink-active" : "btn-navlink"} style={navStyle(navWorksOn)}>
+              <GridIcon />
+              Obras
+            </Link>
+          )}
           <Link
             href="/admin/juegos"
             className={navGamesOn ? "btn-navlink-active" : "btn-navlink"}

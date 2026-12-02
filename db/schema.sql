@@ -511,3 +511,38 @@ CREATE TABLE IF NOT EXISTS brick_work_hidden (
   participation_id TEXT PRIMARY KEY REFERENCES brick_works(participation_id) ON DELETE CASCADE,
   created_at       TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- --- Argumentación, tiempos y exposición (fase 9) ---------------------------------------
+-- En tablas aparte y no como columnas nuevas: el esquema solo crea lo que falta y no altera.
+
+-- Tiempos que el admin le pone a cada código de reto. Sin fila = el reloj del reto (código) y
+-- 60 s para exponer. Con fila, build_seconds NULL = sin reloj.
+CREATE TABLE IF NOT EXISTS activity_code_timing (
+  activity_code_id INTEGER PRIMARY KEY REFERENCES activity_codes(id) ON DELETE CASCADE,
+  build_seconds    INTEGER CHECK (build_seconds IS NULL OR build_seconds BETWEEN 30 AND 7200),
+  expo_seconds     INTEGER NOT NULL DEFAULT 60 CHECK (expo_seconds BETWEEN 15 AND 900),
+  updated_at       TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- La argumentación de una obra individual: un par de párrafos que se escriben al entregar.
+CREATE TABLE IF NOT EXISTS brick_work_arguments (
+  participation_id TEXT PRIMARY KEY REFERENCES brick_works(participation_id) ON DELETE CASCADE,
+  body             TEXT NOT NULL CHECK (length(body) <= 2000),
+  created_at       TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- La de un equipo: la escribe cualquiera de sus integrantes desde el celular al terminar y los
+-- demás la pueden corregir; queda quién la guardó por última vez.
+CREATE TABLE IF NOT EXISTS brick_team_arguments (
+  team_id    INTEGER PRIMARY KEY REFERENCES brick_teams(id) ON DELETE CASCADE,
+  title      TEXT NOT NULL CHECK (length(title) <= 50),
+  body       TEXT NOT NULL CHECK (length(body) <= 2000),
+  author     TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Segundos para exponer cada obra de una sesión en equipo. Sin fila = 60.
+CREATE TABLE IF NOT EXISTS brick_session_expo (
+  session_id   INTEGER PRIMARY KEY REFERENCES brick_sessions(id) ON DELETE CASCADE,
+  expo_seconds INTEGER NOT NULL CHECK (expo_seconds BETWEEN 15 AND 900)
+);

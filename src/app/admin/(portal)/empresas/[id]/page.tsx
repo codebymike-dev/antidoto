@@ -5,7 +5,10 @@ import { currentUser } from "@/lib/auth";
 import { getCompany, listCompanyAssignments, listCompanyParticipants, listPortalUsers, type Assignment } from "@/lib/queries";
 import { portalLoginUrl } from "@/lib/admin-guard";
 import { getCompanyBrand } from "@/lib/company-brand";
-import { archiveCode, archiveCompany, restoreCode, restoreCompany, setCodeExpiry, setCodePaused } from "@/lib/actions";
+import { archiveCode, archiveCompany, restoreCode, restoreCompany, setCodeExpiry, setCodePaused, setCodeTiming } from "@/lib/actions";
+import { buildKeyOf, codeTiming } from "@/lib/expo-data";
+import { durationLabel } from "@/lib/bricks/expo";
+import TimingFields from "@/components/admin/TimingFields";
 import { formatExpiryDate } from "@/lib/expiry";
 import { brandPalette } from "@/lib/brand-palette";
 import { lugar } from "@/lib/colombia";
@@ -250,6 +253,17 @@ export default async function EmpresaPage({
                       Ver en vivo
                     </Link>
                   )}
+                  {/* Fase 9: cada persona expone su obra, destacada en el proyector. */}
+                  {BRICKS_VISIBLE && first.mission_id.startsWith("bld-") && done > 0 && (
+                    <Link
+                      href={`/admin/exponer/${first.mission_id}/${company.id}`}
+                      data-guide="actividad-exponer"
+                      className="btn-secondary"
+                      style={{ ...secondaryButton, height: 40, display: "inline-flex", alignItems: "center" }}
+                    >
+                      Exponer las obras
+                    </Link>
+                  )}
                   <Link
                     href={`/admin/empresas/${company.id}/actividades/${first.mission_id}`}
                     data-guide="actividad-resultados"
@@ -468,6 +482,14 @@ function CodeRow({
           <span aria-hidden style={{ width: 8, height: 8, borderRadius: 8, background: status.dot }} />
           {status.text}
         </span>
+        {buildKeyOf(a.mission_id) && (
+          <span style={{ fontSize: 12.5, color: colors.muted }}>
+            {(() => {
+              const t = codeTiming(a);
+              return `${t.buildSeconds === null ? "Sin reloj" : `${durationLabel(t.buildSeconds)} para construir`} · ${durationLabel(t.expoSeconds)} para exponer`;
+            })()}
+          </span>
+        )}
         {showCount && (
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12.5, color: colors.muted }}>
             <UsersIcon />
@@ -480,10 +502,12 @@ function CodeRow({
 }
 
 function CodeOptions({ a }: { a: Assignment }) {
+  const isBuild = !!buildKeyOf(a.mission_id);
+  const timing = codeTiming(a);
   return (
     // La key cambia al guardar: el menú se vuelve a montar cerrado.
     <DropdownMenu
-      key={`${a.estado}-${a.expira ?? "sin-fecha"}`}
+      key={`${a.estado}-${a.expira ?? "sin-fecha"}-${timing.buildSeconds ?? "libre"}-${timing.expoSeconds}`}
       label={
         <>
           Opciones del código <span aria-hidden style={{ fontSize: 10 }}>▾</span>
@@ -491,7 +515,7 @@ function CodeOptions({ a }: { a: Assignment }) {
       }
       summaryClassName="btn-text"
       summaryStyle={textButton}
-      width={270}
+      width={isBuild ? 310 : 270}
     >
       {a.estado !== "vencido" && (
         <>
@@ -508,6 +532,22 @@ function CodeOptions({ a }: { a: Assignment }) {
             <button type="submit" className="report-menu-item" style={menuButton}>
               {a.estado === "pausado" ? "Reanudar: que puedan volver a jugar" : "Pausar: que nadie pueda jugar por ahora"}
             </button>
+          </ActionForm>
+          <div style={menuDivider} />
+        </>
+      )}
+      {isBuild && (
+        <>
+          <ActionForm
+            action={setCodeTiming}
+            notice={`Listo: guardamos los tiempos del código ${a.codigo}.`}
+            style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 10 }}
+          >
+            <input type="hidden" name="codeId" value={a.id} />
+            <TimingFields build={timing.buildSeconds} expo={timing.expoSeconds} compact />
+            <PendingButton className="btn-filled" style={{ ...filledButton, height: 36, fontSize: 13 }}>
+              Guardar tiempos
+            </PendingButton>
           </ActionForm>
           <div style={menuDivider} />
         </>

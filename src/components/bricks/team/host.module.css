@@ -1054,3 +1054,16 @@
     animation: none;
   }
 }
+
+/* Un enlace con forma de botón secundario (fase 9: pasar a la exposición). */
+.ghostLink {
+  composes: ghostBtn;
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.ghostLink:hover {
+  background: var(--brand-tint);
+}

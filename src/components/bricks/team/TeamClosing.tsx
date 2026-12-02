@@ -5,6 +5,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { PlayerGallery } from "@/lib/brick-gallery";
+import { LIMITS } from "@/lib/bricks/challenges";
+import { ARGUMENT, paragraphs } from "@/lib/bricks/expo";
 import type { BuilderEngine } from "../builder/engine";
 import { downloadBlob } from "../mural";
 import { brickSound } from "../sound";
@@ -214,6 +216,7 @@ export default function TeamClosing({ engine, teamName, signal, summary, title }
     <div className={styles.backdrop} data-builder-ui>
       <div className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="tm-end">
         {summary}
+        {gallery?.canArgue && <TeamArgument key={gallery.argument ? `${gallery.argument.author}-${gallery.argument.title}` : "nueva"} saved={gallery.argument} post={post} busy={busy === "argue"} onSaved={load} />}
         {photoButton}
         {gallery?.canHide && (
           <div className={own.hide}>
@@ -234,5 +237,97 @@ export default function TeamClosing({ engine, teamName, signal, summary, title }
         {error && <p className={styles.error}>{error}</p>}
       </div>
     </div>
+  );
+}
+
+/**
+ * La argumentación de la obra del equipo (fase 9): título y un par de párrafos para exponerla.
+ * La escribe cualquiera del equipo y los demás la pueden corregir.
+ */
+function TeamArgument({
+  saved,
+  post,
+  busy,
+  onSaved,
+}: {
+  saved: PlayerGallery["argument"];
+  post: (body: object, key: string) => Promise<boolean>;
+  busy: boolean;
+  onSaved: () => void;
+}) {
+  const [editing, setEditing] = useState(!saved);
+  const [title, setTitle] = useState(saved?.title ?? "");
+  const [body, setBody] = useState(saved?.body ?? "");
+  const length = body.trim().length;
+
+  if (saved && !editing) {
+    return (
+      <section className={own.argument} aria-labelledby="tc-arg">
+        <p className={styles.kicker}>Para exponer</p>
+        <h3 id="tc-arg" className={own.argumentTitle}>
+          {saved.title}
+        </h3>
+        {paragraphs(saved.body).map((p, i) => (
+          <p key={i} className={styles.body}>
+            {p}
+          </p>
+        ))}
+        <p className={styles.muted}>Escrita por {saved.author}. Cualquiera del equipo la puede corregir.</p>
+        <button type="button" className={styles.secondary} onClick={() => setEditing(true)}>
+          Corregir la argumentación
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <form
+      className={own.argument}
+      aria-labelledby="tc-arg"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (await post({ action: "argue", title, body }, "argue")) {
+          brickSound().play("place");
+          onSaved();
+        }
+      }}
+    >
+      <p className={styles.kicker}>Para exponer</p>
+      <h3 id="tc-arg" className={own.argumentTitle}>
+        Argumenten su obra
+      </h3>
+      <p className={styles.muted}>Un par de párrafos: qué construyeron y qué representa cada parte. Con esto la van a exponer frente a todos.</p>
+      <label className={styles.field}>
+        <span>Título de la obra</span>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={LIMITS.workTitle} required placeholder="Ej.: La ciudad que cuida" />
+      </label>
+      <label className={styles.field}>
+        <span>Argumentación</span>
+        <textarea
+          className={styles.argument}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          minLength={ARGUMENT.min}
+          maxLength={ARGUMENT.max}
+          required
+          rows={7}
+          aria-describedby="tc-arg-help"
+          placeholder={"¿Qué construyeron? ¿Qué representa cada parte y por qué?\n\nDejen una línea en blanco entre un párrafo y otro."}
+        />
+        <small id="tc-arg-help" className={styles.counter} data-short={length > 0 && length < ARGUMENT.min ? "" : undefined}>
+          {length < ARGUMENT.min ? `Faltan ${ARGUMENT.min - length} caracteres` : `${length} de ${ARGUMENT.max} caracteres`}
+        </small>
+      </label>
+      <div className={styles.row}>
+        {saved && (
+          <button type="button" className={styles.secondary} onClick={() => setEditing(false)}>
+            Cancelar
+          </button>
+        )}
+        <button type="submit" className={styles.primary} disabled={busy}>
+          {busy ? "Guardando…" : "Guardar la argumentación"}
+        </button>
+      </div>
+    </form>
   );
 }

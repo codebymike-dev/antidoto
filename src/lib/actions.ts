@@ -12,6 +12,7 @@ import { ensureExperienceMission } from "./experience-data";
 import { getExperience, seriesEntry } from "./experiences/catalog";
 import { acceptsKit, buildTexts, getBuild } from "./bricks/challenges";
 import { getKit } from "./bricks/kits";
+import { durationLabel, parseBuildTime, parseExpoTime } from "./bricks/expo";
 import { ensureBuildMission, loadBuildOverride, missionBuild } from "./build-data";
 import { BRICKS_VISIBLE } from "./bricks/visible";
 import { PARTICIPATION_COOKIE } from "./participation";
@@ -198,6 +199,15 @@ export async function assignActivity(_prev: AssignState, formData: FormData): Pr
   const kitKey = String(formData.get("kit") ?? "");
   const kit = build && acceptsKit(build) && kitKey ? getKit(kitKey) : null;
   if (build && acceptsKit(build) && kitKey && !kit) return { error: "Ese kit no existe." };
+  // Fase 9: el admin decide el tiempo para construir y para exponer de cada reto.
+  let timing: { build: number | null; expo: number } | null = null;
+  if (build) {
+    const buildTime = parseBuildTime(formData.get("buildMinutes"), formData.get("noClock") === "on");
+    if (!buildTime.ok) return { error: buildTime.error };
+    const expo = parseExpoTime(formData.get("expoSeconds"));
+    if (!expo.ok) return { error: expo.error };
+    timing = { build: buildTime.value, expo: expo.value };
+  }
 
   const company = await one<{ name: string; archived: number }>(
     `SELECT name, EXISTS (SELECT 1 FROM company_archive WHERE company_id = companies.id) AS archived
@@ -231,6 +241,12 @@ export async function assignActivity(_prev: AssignState, formData: FormData): Pr
   }
   if (kit) {
     await run("INSERT INTO activity_code_kit (activity_code_id, kit_key) SELECT id, ? FROM activity_codes WHERE code = ?", [kit.key, code]);
+  }
+  if (timing) {
+    await run(
+      "INSERT INTO activity_code_timing (activity_code_id, build_seconds, expo_seconds) SELECT id, ?, ? FROM activity_codes WHERE code = ?",
+      [timing.build, timing.expo, code],
+    );
   }
   await audit(`Actividad "${missionTitle}"${kit ? ` con el kit ${kit.name}` : ""} asignada a ${company.name} con el código ${code}.`, user, companyId);
 
@@ -272,6 +288,35 @@ export async function setCodeExpiry(formData: FormData) {
     expira ? `Código ${code.code} de ${code.empresa} ahora cierra el ${formatExpiryDate(expira)}.` : `Código ${code.code} de ${code.empresa} ya no tiene fecha de cierre.`,
     user,
     code.company_id
+  );
+  revalidateCompany(code.company_id);
+}
+
+/**
+ * Tiempo para construir y para exponer de un código de reto (fase 9). Se puede cambiar en plena
+ * actividad: los constructores abiertos se enteran en unos segundos y el reloj se recalcula desde
+ * que cada persona empezó.
+ */
+export async function setCodeTiming(formData: FormData) {
+  const user = await requireSuper();
+  const code = await codeFromForm(formData);
+  if (!code) return;
+  const mission = await one<{ mission_id: string }>("SELECT mission_id FROM activity_codes WHERE id = ?", [code.id]);
+  if (!mission || !(await missionBuild(mission.mission_id))) throw new Error("Ese código no es de un reto de construcción.");
+  const buildTime = parseBuildTime(formData.get("buildMinutes"), formData.get("noClock") === "on");
+  const expo = parseExpoTime(formData.get("expoSeconds"));
+  // El formulario ya pide valores válidos: esto solo pasa si alguien lo manda a mano.
+  if (!buildTime.ok) throw new Error(buildTime.error);
+  if (!expo.ok) throw new Error(expo.error);
+  await run(
+    `INSERT INTO activity_code_timing (activity_code_id, build_seconds, expo_seconds, updated_at) VALUES (?, ?, ?, datetime('now'))
+     ON CONFLICT(activity_code_id) DO UPDATE SET build_seconds = excluded.build_seconds, expo_seconds = excluded.expo_seconds, updated_at = excluded.updated_at`,
+    [code.id, buildTime.value, expo.value],
+  );
+  await audit(
+    `Código ${code.code} de ${code.empresa}: ${buildTime.value === null ? "sin reloj para construir" : `${durationLabel(buildTime.value)} para construir`} y ${durationLabel(expo.value)} para exponer.`,
+    user,
+    code.company_id,
   );
   revalidateCompany(code.company_id);
 }

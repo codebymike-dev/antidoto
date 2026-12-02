@@ -6,9 +6,10 @@
 // nada se guarda.
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { KIND_LABEL, LIMITS, type PublicBuild } from "@/lib/bricks/challenges";
-import { saveDraft, startBuild, submitWork } from "@/lib/build-actions";
+import { buildClock, saveDraft, startBuild, submitWork } from "@/lib/build-actions";
+import { ARGUMENT, durationLabel } from "@/lib/bricks/expo";
 import { saveWelcome } from "@/lib/experience-actions";
 import type { Blocked } from "@/lib/experience-actions";
 import { DEPARTAMENTOS } from "@/lib/colombia";
@@ -70,16 +71,22 @@ function formatLimit(seconds: number): string {
   return `${Math.round(seconds / 60)} minutos`;
 }
 
+/** Cada cuánto pregunta si el admin cambió el tiempo del reto (fase 9). */
+const CLOCK_POLL_MS = 15000;
+
 const blob = (bytes: Uint8Array) => new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/octet-stream" });
 
 export default function ChallengeLayer({ engine, snap, challenge, session, introOpen, onIntroClose }: Props) {
-  const { timeLimit } = challenge;
   const play = session.mode === "play";
   const router = useRouter();
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
-  const [deadline, setDeadline] = useState<number | null>(() =>
-    session.started && timeLimit ? Date.now() + timeLimit * 1000 - session.elapsedMs : null,
-  );
+  // El tiempo lo puede cambiar el admin en plena actividad: se guarda cuándo arrancó (en la hora
+  // de este navegador) y el límite vigente, y el plazo sale de los dos.
+  const [timeLimit, setTimeLimit] = useState<number | null>(challenge.timeLimit);
+  const [startedAt, setStartedAt] = useState<number | null>(() => (session.started ? Date.now() - session.elapsedMs : null));
+  const [clockOff, setClockOff] = useState(false);
+  const [clockNotice, setClockNotice] = useState<string | null>(null);
+  const deadline = startedAt !== null && timeLimit && !clockOff ? startedAt + timeLimit * 1000 : null;
   const [now, setNow] = useState(() => Date.now());
   const [save, setSave] = useState<SaveState>("idle");
   const [blocked, setBlocked] = useState<Blocked | null>(null);
@@ -95,6 +102,38 @@ export default function ChallengeLayer({ engine, snap, challenge, session, intro
     return () => clearInterval(id);
   }, [deadline]);
 
+  // El admin puede alargar, acortar o quitar el reloj desde la página de la empresa.
+  const started = startedAt !== null;
+  const limitRef = useRef(timeLimit);
+  useEffect(() => {
+    limitRef.current = timeLimit;
+  }, [timeLimit]);
+  const finished = !!delivery?.done;
+  useEffect(() => {
+    if (!play || !started || session.paused || finished) return;
+    const id = setInterval(async () => {
+      try {
+        const out = await withTimeout(buildClock(), 10000);
+        if (!out.ok) return;
+        if (limitRef.current !== out.timeLimit) {
+          setClockNotice(out.timeLimit ? `Tu administrador cambió el tiempo: ahora son ${durationLabel(out.timeLimit)} en total.` : "Tu administrador quitó el reloj: construye a tu ritmo.");
+          setClockOff(false);
+        }
+        setStartedAt(Date.now() - out.elapsedMs);
+        setTimeLimit(out.timeLimit);
+      } catch {
+        // Sin conexión: sigue el reloj que ya tenía.
+      }
+    }, CLOCK_POLL_MS);
+    return () => clearInterval(id);
+  }, [play, started, session.paused, finished]);
+
+  useEffect(() => {
+    if (!clockNotice) return;
+    const id = setTimeout(() => setClockNotice(null), 8000);
+    return () => clearTimeout(id);
+  }, [clockNotice]);
+
   // Avisos sonoros a los 30 s y al final (investigación, 6.4).
   const warn = remaining !== null && remaining > 0 && remaining <= 30000;
   useEffect(() => {
@@ -104,26 +143,53 @@ export default function ChallengeLayer({ engine, snap, challenge, session, intro
     if (timeUp) brickSound().play("remove");
   }, [timeUp]);
 
-  // Guardado automático: unos segundos después del último cambio, solo jugando de verdad.
-  useEffect(() => {
-    if (!play || introOpen || snap.version === 0 || delivery?.done) return;
-    const id = setTimeout(async () => {
-      setSave("saving");
-      const fd = new FormData();
-      fd.set("data", blob(engine.exportBuild()));
-      try {
-        const out = await withTimeout(saveDraft(fd), 20000);
-        if (out.ok) setSave("saved");
-        else {
-          setSave("error");
-          setBlocked(out);
-        }
-      } catch {
+  // Guardado automático: unos segundos después del último cambio, solo jugando de verdad. Lo que
+  // quede sin guardar se guarda también al salir de la pestaña (bloquear el celular, cambiar de
+  // app) y al volver la señal, para no perder las últimas piezas.
+  const saving = !play || introOpen || !!delivery?.done ? null : engine;
+  const dirty = useRef(false);
+  const saveNow = useCallback(async () => {
+    if (!saving || !dirty.current) return;
+    dirty.current = false;
+    setSave("saving");
+    const fd = new FormData();
+    fd.set("data", blob(saving.exportBuild()));
+    try {
+      const out = await withTimeout(saveDraft(fd), 20000);
+      if (out.ok) setSave("saved");
+      else {
         setSave("error");
+        setBlocked(out);
       }
-    }, 2500);
+    } catch {
+      dirty.current = true;
+      setSave("error");
+    }
+  }, [saving]);
+  useEffect(() => {
+    if (!saving || snap.version === 0) return;
+    dirty.current = true;
+    const id = setTimeout(saveNow, 2500);
     return () => clearTimeout(id);
-  }, [engine, play, introOpen, snap.version, delivery?.done]);
+  }, [saving, saveNow, snap.version]);
+  useEffect(() => {
+    const flush = () => {
+      if (document.visibilityState === "hidden") void saveNow();
+    };
+    document.addEventListener("visibilitychange", flush);
+    window.addEventListener("pagehide", saveNow);
+    return () => {
+      document.removeEventListener("visibilitychange", flush);
+      window.removeEventListener("pagehide", saveNow);
+      // Salir con el botón de la app desmonta el constructor sin ocultar la pestaña.
+      void saveNow();
+    };
+  }, [saveNow]);
+  useEffect(() => {
+    const retry = () => void saveNow();
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [saveNow]);
 
   function showModel() {
     if (!challenge.model) return;
@@ -139,12 +205,11 @@ export default function ChallengeLayer({ engine, snap, challenge, session, intro
     setDelivery({ photo, done: false });
   }
 
-  const begin = (elapsedMs: number) => {
-    if (timeLimit) {
-      const t = Date.now();
-      setNow(t);
-      setDeadline(t + timeLimit * 1000 - elapsedMs);
-    }
+  const begin = (elapsedMs: number, limit: number | null) => {
+    const t = Date.now();
+    setNow(t);
+    setTimeLimit(limit);
+    setStartedAt(t - elapsedMs);
     brickSound().play("pick");
     onIntroClose();
   };
@@ -185,7 +250,7 @@ export default function ChallengeLayer({ engine, snap, challenge, session, intro
 
       {play && !introOpen && (
         <p className={styles.saveState} aria-live="polite" data-builder-ui>
-          {!online ? "Sin conexión: guardaremos al volver la señal" : save === "saving" ? "Guardando…" : save === "saved" ? "Guardado" : save === "error" ? "No se pudo guardar" : ""}
+          {clockNotice ?? (!online ? "Sin conexión: guardaremos al volver la señal" : save === "saving" ? "Guardando…" : save === "saved" ? "Guardado" : save === "error" ? "No se pudo guardar" : "")}
         </p>
       )}
 
@@ -224,7 +289,7 @@ export default function ChallengeLayer({ engine, snap, challenge, session, intro
               </button>
             )}
             {snap.count === 0 && (
-              <button type="button" className={styles.primary} onClick={() => setDeadline(null)} autoFocus>
+              <button type="button" className={styles.primary} onClick={() => setClockOff(true)} autoFocus>
                 Seguir sin reloj
               </button>
             )}
@@ -250,6 +315,7 @@ export default function ChallengeLayer({ engine, snap, challenge, session, intro
             fd.set("image", delivery.photo!.blob, "obra.jpg");
             fd.set("title", story.title);
             fd.set("phrase", story.phrase);
+            fd.set("argument", story.argument);
             fd.set("share", story.share ? "1" : "0");
             try {
               const out = await withTimeout(submitWork(fd), 30000);
@@ -283,7 +349,7 @@ export default function ChallengeLayer({ engine, snap, challenge, session, intro
   );
 }
 
-function Intro({ challenge, session, onModel, onStart }: { challenge: PublicBuild; session: ChallengeSession; onModel: () => void; onStart: (elapsedMs: number) => void }) {
+function Intro({ challenge, session, onModel, onStart }: { challenge: PublicBuild; session: ChallengeSession; onModel: () => void; onStart: (elapsedMs: number, timeLimit: number | null) => void }) {
   const { texts, timeLimit, maxPieces } = challenge;
   const config = session.mode === "play" && !session.onboarded ? session.profile : null;
   const asks = !!config && (!!config.cargos || config.askPlace);
@@ -298,7 +364,7 @@ function Intro({ challenge, session, onModel, onStart }: { challenge: PublicBuil
   async function start(e: React.FormEvent) {
     e.preventDefault();
     brickSound().unlock();
-    if (session.mode === "preview") return onStart(0);
+    if (session.mode === "preview") return onStart(0, timeLimit);
     setPending(true);
     setError(null);
     try {
@@ -313,7 +379,7 @@ function Intro({ challenge, session, onModel, onStart }: { challenge: PublicBuil
       const out = await withTimeout(startBuild(), 20000);
       setPending(false);
       if (!out.ok) return setError(out.error);
-      onStart(out.elapsedMs);
+      onStart(out.elapsedMs, out.timeLimit);
     } catch {
       setPending(false);
       setError(failMessage());
@@ -347,11 +413,18 @@ function Intro({ challenge, session, onModel, onStart }: { challenge: PublicBuil
               <span>{maxPieces ? "ni una más" : "todas las que quieras"}</span>
             </li>
           )}
-          {challenge.story && (
+          {challenge.argument ? (
             <li>
-              <b>Título y frase</b>
-              <span>al entregar</span>
+              <b>Título y argumentación</b>
+              <span>al entregar, un par de párrafos</span>
             </li>
+          ) : (
+            challenge.story && (
+              <li>
+                <b>Título y frase</b>
+                <span>al entregar</span>
+              </li>
+            )
           )}
         </ul>
         {challenge.model && (
@@ -448,10 +521,13 @@ function Delivery({
   canGoBack: boolean;
   onBack: () => void;
   /** Devuelve el error para mostrar, o null si salió bien. */
-  onSubmit: (story: { title: string; phrase: string; share: boolean }) => Promise<string | null>;
+  onSubmit: (story: { title: string; phrase: string; argument: string; share: boolean }) => Promise<string | null>;
 }) {
   const [title, setTitle] = useState("");
   const [phrase, setPhrase] = useState("");
+  const [argument, setArgument] = useState("");
+  const writes = challenge.story || challenge.argument;
+  const argLength = argument.trim().length;
   const [share, setShare] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -472,6 +548,7 @@ function Delivery({
               {phrase && <>: {phrase}</>}
             </p>
           )}
+          {argument.trim() && <p className={`${styles.body} ${styles.argumentText}`}>{argument.trim()}</p>}
           <p className={styles.muted}>En la prueba no se guarda nada. El participante pasa a su pantalla de cierre con la foto de su obra.</p>
           <button type="button" className={styles.primary} onClick={onBack} autoFocus>
             Volver a construir
@@ -493,7 +570,7 @@ function Delivery({
           if (!photo) return;
           setPending(true);
           setError(null);
-          const err = await onSubmit({ title, phrase, share });
+          const err = await onSubmit({ title, phrase, argument, share });
           setPending(false);
           if (err) setError(err);
         }}
@@ -510,23 +587,43 @@ function Delivery({
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {photo ? <img className={styles.photo} src={photo.url} alt="Foto de tu obra" /> : <div className={styles.photoSkeleton} aria-label="Tomando la foto" />}
-        {challenge.story && (
-          <>
-            <label className={styles.field}>
-              <span>Título de tu obra</span>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={LIMITS.workTitle} required placeholder="Ej.: El puente que nos une" autoFocus />
-            </label>
+        {writes && (
+          <label className={styles.field}>
+            <span>Título de tu obra</span>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={LIMITS.workTitle} required placeholder="Ej.: El puente que nos une" autoFocus />
+          </label>
+        )}
+        {challenge.argument ? (
+          <label className={styles.field}>
+            <span>Argumenta tu creación</span>
+            <textarea
+              className={styles.argument}
+              value={argument}
+              onChange={(e) => setArgument(e.target.value)}
+              maxLength={ARGUMENT.max}
+              minLength={ARGUMENT.min}
+              required
+              rows={8}
+              aria-describedby="bk-arg-help"
+              placeholder={"¿Qué construiste? ¿Qué representa cada parte y por qué la pusiste ahí?\n\nDeja una línea en blanco entre un párrafo y otro."}
+            />
+            <small id="bk-arg-help" className={styles.counter} data-short={argLength > 0 && argLength < ARGUMENT.min ? "" : undefined}>
+              {argLength < ARGUMENT.min ? `Un par de párrafos: faltan ${ARGUMENT.min - argLength} caracteres` : `${argLength} de ${ARGUMENT.max} caracteres`}. Con esto vas a exponer tu obra.
+            </small>
+          </label>
+        ) : (
+          challenge.story && (
             <label className={styles.field}>
               <span>Una frase que la cuente</span>
               <textarea value={phrase} onChange={(e) => setPhrase(e.target.value)} maxLength={LIMITS.workPhrase} required rows={3} placeholder="¿Qué significa? ¿Qué representa cada parte?" />
             </label>
-          </>
+          )
         )}
         <label className={styles.check}>
           <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
           <span>Mostrar mi obra en el mural de la actividad</span>
         </label>
-        {!challenge.story && <p className={styles.muted}>Después de entregar ya no se puede cambiar.</p>}
+        {!writes && <p className={styles.muted}>Después de entregar ya no se puede cambiar.</p>}
         {error && <p className={styles.error}>{error}</p>}
         <div className={styles.row}>
           {canGoBack && (
@@ -534,7 +631,7 @@ function Delivery({
               Seguir construyendo
             </button>
           )}
-          <button type="submit" className={styles.primary} disabled={pending || !photo} autoFocus={!challenge.story}>
+          <button type="submit" className={styles.primary} disabled={pending || !photo} autoFocus={!writes}>
             {pending ? "Entregando…" : "Entregar"}
           </button>
         </div>

@@ -438,3 +438,21 @@
     animation: none;
   }
 }
+
+/* Argumentación del equipo en el cierre (fase 9). */
+.argument {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--r-m);
+  background: var(--brand-tint);
+}
+
+.argumentTitle {
+  margin: 0;
+  font-family: "Cal Sans", var(--font-poppins), sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.15;
+}

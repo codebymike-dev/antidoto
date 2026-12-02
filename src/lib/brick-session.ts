@@ -111,7 +111,7 @@ function modeOf(s: SessionRow): TeamMode {
 
 export async function launchSession(
   user: AdminUser,
-  input: { mode: string; teamSize: number; timeLimit: number; kit?: string },
+  input: { mode: string; teamSize: number; timeLimit: number; kit?: string; companyId?: number | null },
 ): Promise<Result<{ id: number }>> {
   const mode = getTeamMode(input.mode);
   if (!mode) return err("Ese modo no existe.");
@@ -120,7 +120,18 @@ export async function launchSession(
   const kit = input.kit ? getKit(input.kit) : null;
   if (input.kit && (!kit || !modeAcceptsKit(mode))) return err("Ese kit no se puede usar en este modo.");
   if (kit && kit.maxPeople < input.teamSize) return err(`El kit ${kit.name} alcanza para equipos de máximo ${kit.maxPeople} personas.`);
-  const companyId = user.role === "empresa" ? user.company_id : null;
+  // El admin de empresa lanza para la suya; el superadmin puede decir para cuál es (fase 9: así
+  // las obras quedan en el registro de esa empresa).
+  let companyId = user.role === "empresa" ? user.company_id : null;
+  if (user.role === "super" && input.companyId) {
+    const company = await one<{ archived: number }>(
+      "SELECT EXISTS (SELECT 1 FROM company_archive a WHERE a.company_id = companies.id) AS archived FROM companies WHERE id = ?",
+      [input.companyId],
+    );
+    if (!company) return err("Esa empresa ya no existe.");
+    if (Number(company.archived) === 1) return err("Esa empresa está archivada.");
+    companyId = input.companyId;
+  }
   for (let attempt = 0; attempt < 8; attempt++) {
     const pin = generatePin();
     try {

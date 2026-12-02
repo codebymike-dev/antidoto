@@ -23,6 +23,7 @@ export async function launchTeamSession(_prev: LaunchState, formData: FormData):
     teamSize: Number(formData.get("teamSize")),
     timeLimit: Number(formData.get("timeLimit")),
     kit: String(formData.get("kit") ?? "") || undefined,
+    companyId: Number(formData.get("companyId")) || null,
   });
   if (!res.ok) return { error: res.error };
   redirect(`/admin/equipos/${res.id}`);

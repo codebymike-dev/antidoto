@@ -1,0 +1,584 @@
+/* Exposición de las obras en el proyector (fase 9). Mundo claro, con los tokens del constructor.
+   Solo se anima transform y opacity. */
+
+.root {
+  composes: tokens from "../tokens.module.css";
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-poppins), "Poppins", system-ui, sans-serif;
+}
+
+/* ---- Cabecera ---- */
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 20px 28px 14px;
+}
+
+.headText {
+  min-width: 0;
+}
+
+.kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-ink);
+}
+
+.title {
+  margin: 2px 0 0;
+  font-family: "Cal Sans", var(--font-poppins), sans-serif;
+  font-size: clamp(24px, 2.6vw, 36px);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.sub {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
+.notice {
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  border-radius: var(--r-s);
+  background: var(--yellow-tint);
+  color: #6b5200;
+  font-size: 13px;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.timeSetting {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 14px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--edge);
+}
+
+.timeLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.stepBtn {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--well);
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stepBtn:hover:not(:disabled) {
+  background: var(--brand-tint);
+}
+
+.stepBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.timeValue {
+  min-width: 92px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.saveState {
+  min-width: 70px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.progressText {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.linkBtn {
+  border: 0;
+  background: none;
+  padding: 10px 4px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand-ink);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--edge);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ---- Cuadrícula ---- */
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 28px 24px;
+  overflow: hidden;
+}
+
+.stage[data-scroll] {
+  overflow-y: auto;
+}
+
+.grid {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  /* Antes de medir: tantas columnas como quepan. */
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  justify-content: center;
+  align-content: center;
+}
+
+.stage[data-scroll] .grid {
+  height: auto;
+  align-content: start;
+}
+
+.cell {
+  min-width: 0;
+  min-height: 0;
+  transition:
+    opacity 320ms var(--ease-out),
+    transform 320ms var(--ease-out);
+}
+
+/* Mientras alguien expone, las demás se quedan atrás. */
+.grid[data-spot] .cell {
+  opacity: 0.22;
+  transform: scale(0.96);
+}
+
+/* La que expone sale de su lugar: la tarjeta queda vacía mientras la obra está al centro. */
+.grid[data-spot] .cell[data-active] {
+  opacity: 0;
+  transform: none;
+}
+
+.tile {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-m);
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--edge);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  transition:
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
+}
+
+.tile:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: var(--float);
+}
+
+.tile:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.tile:disabled {
+  cursor: default;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: #e6ebee;
+  transform-origin: top left;
+}
+
+.frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 26px 12px 10px;
+  background: linear-gradient(to top, rgb(255 255 255 / 0.96) 55%, rgb(255 255 255 / 0));
+}
+
+.captionName {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.captionTitle {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.doneBadge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--lift);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.doneBadge::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.empty {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-family: "Cal Sans", var(--font-poppins), sans-serif;
+  font-size: 24px;
+}
+
+.emptyText {
+  margin: 0;
+  max-width: 420px;
+  color: var(--ink-3);
+}
+
+/* ---- La obra destacada ---- */
+
+.spot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+  gap: 28px;
+  padding: 8px;
+  z-index: 2;
+}
+
+.spotBackdrop {
+  position: absolute;
+  inset: -8px;
+  border-radius: var(--r-l);
+  background: rgb(233 238 241 / 0.72);
+  z-index: -1;
+}
+
+.spotPhoto {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+/* 4:3 como la foto, lo más grande que quepa: así la escala del vuelo es uniforme. */
+.spotFrame {
+  width: min(100cqw, calc(100cqh * 4 / 3));
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-l);
+  overflow: hidden;
+  background: #e6ebee;
+  box-shadow:
+    0 28px 60px rgb(15 24 29 / 0.22),
+    0 6px 16px rgb(15 24 29 / 0.12);
+  transform-origin: top left;
+}
+
+.spotFrame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 26px 28px 22px;
+  border-radius: var(--r-l);
+  background: var(--surface);
+  box-shadow: var(--float);
+}
+
+.panelKicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-ink);
+}
+
+.author {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(18px, 1.6vw, 24px);
+  font-weight: 700;
+}
+
+.author .dot {
+  width: 14px;
+  height: 14px;
+}
+
+.workTitle {
+  margin: 0;
+  font-family: "Cal Sans", var(--font-poppins), sans-serif;
+  font-size: clamp(28px, 3vw, 46px);
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.argument {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.argument p {
+  margin: 0 0 0.8em;
+  font-size: clamp(16px, 1.35vw, 21px);
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.argument .noArgument {
+  color: var(--ink-3);
+  font-style: italic;
+}
+
+.clockBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.clock,
+.timeUp {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-family: "Cal Sans", var(--font-poppins), sans-serif;
+  font-size: clamp(44px, 5vw, 76px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.clockBox[data-warn] .clock {
+  color: var(--red);
+}
+
+.timeUp {
+  color: var(--brand-ink);
+}
+
+.paused {
+  font-family: var(--font-poppins), sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.bar {
+  display: block;
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--well);
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+  transform-origin: left center;
+  transition: transform 200ms linear;
+}
+
+.clockBox[data-warn] .bar span {
+  background: var(--red);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ghost,
+.primary {
+  height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ghost {
+  background: var(--well);
+  color: var(--ink);
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--brand-tint);
+}
+
+.primary {
+  margin-left: auto;
+  background: var(--brand);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--brand-edge);
+}
+
+.ghost:disabled,
+.primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ghost:focus-visible,
+.primary:focus-visible,
+.stepBtn:focus-visible,
+.back:focus-visible,
+.linkBtn:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.keys {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 900px) {
+  .head {
+    padding: 14px 16px 10px;
+  }
+
+  .stage {
+    margin: 0 16px 16px;
+  }
+
+  .spot {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow-y: auto;
+  }
+
+  .panel {
+    max-height: 60vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell,
+  .tile,
+  .bar span {
+    transition: none;
+  }
+}

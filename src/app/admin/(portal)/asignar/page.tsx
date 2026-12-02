@@ -43,6 +43,7 @@ export default async function AsignarPage({ searchParams }: { searchParams: Prom
       title: texts.title,
       detail: `Construcción 3D · ${KIND_LABEL[def.kind]} · ${def.minutes}`,
       kit: acceptsKit(def),
+      timeLimit: def.timeLimit,
     })),
   ];
 

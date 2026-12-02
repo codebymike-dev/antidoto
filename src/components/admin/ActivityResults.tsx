@@ -21,6 +21,7 @@ import GroupsTable from "@/components/admin/GroupsTable";
 import { experienceRiskStats, missionStations, profileOptions } from "@/lib/experience-data";
 import { listWorks, missionBuild } from "@/lib/build-data";
 import MuralButton from "@/components/bricks/MuralButton";
+import { paragraphs } from "@/lib/bricks/expo";
 import { lugar } from "@/lib/colombia";
 import ProfileFilters from "@/components/admin/ProfileFilters";
 import type { Estado } from "@/lib/types";
@@ -299,6 +300,11 @@ export default async function ActivityResults({ missionId: id, user, company, q,
                 filename={`mural-${mission.id}.png`}
                 style={{ border: 0, background: "none", padding: 0, font: "inherit", fontSize: 13, fontWeight: 700, color: colors.accent, cursor: "pointer" }}
               />
+              {company && works.length > 0 && (
+                <Link href={`/admin/exponer/${id}/${company.id}`} style={{ fontSize: 13, fontWeight: 700, color: colors.accent }}>
+                  Exponer las obras ›
+                </Link>
+              )}
               <Link href={`/admin/escena/construir?reto=${build.key}`} style={{ fontSize: 13, fontWeight: 700, color: colors.accent }}>
                 Probar el reto ›
               </Link>
@@ -328,6 +334,16 @@ export default async function ActivityResults({ missionId: id, user, company, q,
                   <div style={{ padding: "10px 12px 12px", display: "flex", flexDirection: "column", gap: 3 }}>
                     {w.title && <span style={{ ...calSans, fontSize: 15, color: colors.ink }}>{w.title}</span>}
                     {w.phrase && <span style={{ fontSize: 12.5, lineHeight: 1.45, color: colors.inkSoft }}>{w.phrase}</span>}
+                    {w.argument && (
+                      <details>
+                        <summary style={{ cursor: "pointer", fontSize: 12.5, fontWeight: 700, color: colors.accentDark }}>Leer la argumentación</summary>
+                        {paragraphs(w.argument).map((p, i) => (
+                          <p key={i} style={{ margin: "6px 0 0", fontSize: 12.5, lineHeight: 1.5, color: colors.inkSoft }}>
+                            {p}
+                          </p>
+                        ))}
+                      </details>
+                    )}
                     {w.hidden && <span style={{ alignSelf: "flex-start", fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 999, background: "#fff", color: colors.inkSoft }}>Privada</span>}
                     <span style={{ fontSize: 12, color: colors.muted }}>
                       {w.participant}

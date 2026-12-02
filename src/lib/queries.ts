@@ -324,9 +324,20 @@ export interface Assignment {
   participantes: number;
   completaron: number;
   avance: number;
+  /**
+   * Tiempos que el admin le puso al código (fase 9, solo retos de construcción). null = el código
+   * no tiene tiempos propios y valen los del reto.
+   */
+  timing: { buildSeconds: number | null; expoSeconds: number } | null;
 }
 
-type AssignmentRow = Omit<Assignment, "estado" | "archivado"> & { estado: string; archivado: number };
+type AssignmentRow = Omit<Assignment, "estado" | "archivado" | "timing"> & {
+  estado: string;
+  archivado: number;
+  has_timing: number;
+  build_seconds: number | null;
+  expo_seconds: number | null;
+};
 
 const ASSIGNMENT_SELECT = `
   SELECT ac.id, ac.code AS codigo, ac.mission_id, m.title, m.tag, ac.company_id, c.name AS empresa,
@@ -334,15 +345,18 @@ const ASSIGNMENT_SELECT = `
          EXISTS (SELECT 1 FROM activity_code_archive xa WHERE xa.activity_code_id = ac.id) AS archivado,
          COUNT(p.id) AS participantes,
          COUNT(p.completed_at) AS completaron,
-         CAST(COALESCE(AVG(p.avance), 0) AS INTEGER) AS avance
+         CAST(COALESCE(AVG(p.avance), 0) AS INTEGER) AS avance,
+         (t.activity_code_id IS NOT NULL) AS has_timing, t.build_seconds, t.expo_seconds
   FROM activity_codes ac
   JOIN missions m ON m.id = ac.mission_id
   JOIN companies c ON c.id = ac.company_id
+  LEFT JOIN activity_code_timing t ON t.activity_code_id = ac.id
   LEFT JOIN participations p ON p.activity_code_id = ac.id`;
 
-function toAssignment(r: AssignmentRow): Assignment {
+function toAssignment({ has_timing, build_seconds, expo_seconds, ...r }: AssignmentRow): Assignment {
   return {
     ...r,
+    timing: Number(has_timing) === 1 ? { buildSeconds: build_seconds === null ? null : Number(build_seconds), expoSeconds: Number(expo_seconds) } : null,
     archivado: Number(r.archivado) === 1,
     participantes: Number(r.participantes),
     completaron: Number(r.completaron),

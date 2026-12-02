@@ -10,6 +10,7 @@ import { colors, calSans } from "@/lib/theme";
 import ReportFrame, { ReportSection, ReportStats } from "@/components/report/ReportFrame";
 import MuralButton from "@/components/bricks/MuralButton";
 import { BRICKS_VISIBLE } from "@/lib/bricks/visible";
+import { paragraphs } from "@/lib/bricks/expo";
 
 export const dynamic = "force-dynamic";
 
@@ -146,6 +147,17 @@ export default async function ReporteEquiposPage({ params }: { params: Promise<{
                       {t.bricks.length === 1 ? "1 pieza" : `${t.bricks.length} piezas`}
                       {stat ? ` · ${stat}` : ""}
                     </span>
+                    {report.arguments[t.id] && (
+                      <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 4 }}>
+                        <span style={{ ...calSans, fontSize: 14, color: colors.ink }}>{report.arguments[t.id].title}</span>
+                        {paragraphs(report.arguments[t.id].body).map((para, i) => (
+                          <p key={i} style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: colors.inkSoft }}>
+                            {para}
+                          </p>
+                        ))}
+                        <span style={{ fontSize: 11, color: colors.muted }}>Escrita por {report.arguments[t.id].author}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               );

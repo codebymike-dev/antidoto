@@ -17,7 +17,20 @@ interface KitOption {
 }
 
 /** Tamaño de equipo, duración y kit, y a la pantalla del proyector. */
-export default function TeamLaunchForm({ mode, times, sizes, kits }: { mode: string; times: number[]; sizes: number[]; kits: KitOption[] }) {
+export default function TeamLaunchForm({
+  mode,
+  times,
+  sizes,
+  kits,
+  companies = [],
+}: {
+  mode: string;
+  times: number[];
+  sizes: number[];
+  kits: KitOption[];
+  /** Solo para el superadmin: para qué empresa es la sala. */
+  companies?: { id: number; name: string }[];
+}) {
   const [state, action, pending] = useActionState<LaunchState, FormData>(launchTeamSession, null);
   const [size, setSize] = useState(sizes[0]);
   const [kit, setKit] = useState("");
@@ -27,6 +40,20 @@ export default function TeamLaunchForm({ mode, times, sizes, kits }: { mode: str
   return (
     <form action={action} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <input type="hidden" name="mode" value={mode} />
+      {companies.length > 0 && (
+        <label style={fieldset}>
+          <span style={fieldLabel}>¿Para qué empresa?</span>
+          <select name="companyId" defaultValue="" style={{ height: 46, borderRadius: 12, border: `1.5px solid ${colors.border}`, padding: "0 12px", fontSize: 15, maxWidth: 360, background: "#fff" }}>
+            <option value="">Ninguna (una prueba o una demostración)</option>
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <span style={hint}>Las obras quedan en el registro de esa empresa y su equipo las puede ver.</span>
+        </label>
+      )}
       {sizes.length === 1 ? (
         // Un solo tamaño posible (Teléfono Roto se juega en parejas): no hay nada que elegir.
         <input type="hidden" name="teamSize" value={sizes[0]} />

@@ -1,5 +1,16 @@
 # Pendientes
 
+## Construcción 3D: argumentación, tiempos y exposición (fase 9)
+
+Hecha en local el 2026-11-26 (ver la fase 9 de `docs/plan-construccion-3d.md`). Falta:
+
+- Correr `npm run db:migrate` en producción antes de desplegar (cuatro tablas nuevas).
+- Probarla de punta a punta con `BRICKS_VISIBLE = true`: entregar con argumentación, cambiar el
+  tiempo de un código en plena actividad y exponer en un proyector real.
+- Decidir si el admin de empresa también puede cambiar el tiempo para construir (hoy solo el
+  superadmin, como el resto de las opciones del código; el tiempo de exposición sí lo ajusta
+  cualquiera desde el proyector).
+
 ## Legibilidad del pixel art en el celular
 
 Propuesto el 2026-10-05. Capas 1 y 2 hechas el 2026-10-06 (RF-918, AN-44), probadas en
@@ -165,19 +176,17 @@ Lo que queda está abajo, por área.
 
 ## Seguridad: vulnerabilidad crítica en Next
 
-Detectado el 2026-10-06 con `npm audit`. Sin resolver: falta que Mike autorice la actualización,
-porque afecta a toda la app.
+Detectado el 2026-10-06 con `npm audit`. Resuelto en local el 2026-12-01 con autorización de Mike.
+Falta desplegarlo.
 
-- **Qué:** ejecución remota de código en `next/og` ImageResponse
-  ([GHSA-vcvr-r3jv-pc5j](https://github.com/advisories/GHSA-vcvr-r3jv-pc5j)). Afecta de 16.2.0
-  a 16.3.5; el proyecto usa 16.3.5.
-- **Dónde lo usa el proyecto:** `src/app/opengraph-image.tsx`, `src/app/icon.tsx`,
-  `src/app/apple-icon.tsx` y las rutas `src/app/pwa-icon-*`.
-- **Arreglo:** actualizar `next` y `eslint-config-next` a 16.3.8 (16.3.6 es el mínimo), correr
-  tests, lint y build, y revisar las imágenes OG y los íconos.
-- El mismo audit marca altas en dependencias de desarrollo (`braces`, `micromatch`,
-  `fast-glob` vía `eslint-config-next`) y en `sharp`, `http-cache-semantics` y
-  `source-map-js`. Revisarlas con la actualización de Next.
+- **Qué era:** ejecución remota de código en `next/og` ImageResponse
+  ([GHSA-vcvr-r3jv-pc5j](https://github.com/advisories/GHSA-vcvr-r3jv-pc5j)). Para diciembre
+  16.3.8 ya no bastaba: salieron otras críticas (RCE en la optimización de imágenes con SVG y en
+  `use cache`, entre otras) que afectan hasta 16.4.4.
+- **Arreglo:** `next` y `eslint-config-next` en 16.4.6 (versiones exactas) y `npm audit fix` para
+  el resto (`cross-spawn`, `ws`, `zod`, `source-map-js`, `sharp`...), sin cambios mayores.
+  `npm audit` da 0 vulnerabilidades. Tipos, 271 pruebas y build en verde; las imágenes OG y los
+  íconos salen bien con `next start`.
 
 ## Bricks Serious Play (juego de ladrillos 3D)
 

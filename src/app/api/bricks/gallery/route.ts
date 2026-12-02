@@ -1,4 +1,4 @@
-import { castVote, playerGallery, setTeamHidden } from "@/lib/brick-gallery";
+import { castVote, playerGallery, saveTeamArgument, setTeamHidden } from "@/lib/brick-gallery";
 import { brickPlayerId } from "@/lib/brick-http";
 import { fail, json, matchIdParam, readJson, sameOrigin } from "@/lib/live-http";
 
@@ -10,7 +10,7 @@ export async function GET() {
   return res.ok ? json(res.gallery) : fail(res.error, res.status);
 }
 
-/** Votar en una categoría, o retirar (y devolver) la obra del equipo antes de que abra la galería. */
+/** Votar en una categoría, retirar (y devolver) la obra del equipo, o guardar su argumentación. */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return fail("Origen no permitido.", 403);
   const playerId = await brickPlayerId();
@@ -24,6 +24,10 @@ export async function POST(request: Request) {
   }
   if (body.action === "hide" || body.action === "show") {
     const res = await setTeamHidden(playerId, body.action === "hide");
+    return res.ok ? json({ ok: true }) : fail(res.error, res.status);
+  }
+  if (body.action === "argue") {
+    const res = await saveTeamArgument(playerId, { title: body.title, body: body.body });
     return res.ok ? json({ ok: true }) : fail(res.error, res.status);
   }
   return fail("Acción desconocida.");

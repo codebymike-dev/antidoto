@@ -4,6 +4,7 @@
 import { colors, calSans } from "@/lib/theme";
 import type { BrandPalette } from "@/lib/brand-palette";
 import type { WorkSummary } from "@/lib/build-data";
+import { paragraphs } from "@/lib/bricks/expo";
 
 interface Props {
   work: WorkSummary;
@@ -36,6 +37,11 @@ export default function WorkRecap({ work, pal, match, reflection }: Props) {
             <figcaption style={{ display: "flex", flexDirection: "column", gap: 2 }}>
               <span style={{ ...calSans, fontSize: 19, color: colors.ink }}>{work.title}</span>
               {work.phrase && <span style={{ fontSize: 14, lineHeight: 1.5, color: colors.inkSoft }}>{work.phrase}</span>}
+              {paragraphs(work.argument).map((p, i) => (
+                <span key={i} style={{ fontSize: 14, lineHeight: 1.55, color: colors.inkSoft, marginTop: i === 0 ? 4 : 6 }}>
+                  {p}
+                </span>
+              ))}
             </figcaption>
           )}
         </figure>

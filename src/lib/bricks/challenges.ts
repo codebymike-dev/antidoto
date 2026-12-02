@@ -4,6 +4,7 @@
 
 import { decodeBuild } from "./codec.ts";
 import { kitStock, overStock, publicKit, type KitDef, type PublicKit } from "./kits.ts";
+import { validateArgument } from "./expo.ts";
 import { colorIndex } from "./palette.ts";
 import { PARTS, part, partByKey } from "./parts.ts";
 import { footprint, type Brick, type Rot } from "./world.ts";
@@ -54,6 +55,11 @@ export interface BuildDef {
   starter: boolean;
   /** Al entregar se pide título y frase (el modelo se cuenta, no solo se muestra). */
   story: boolean;
+  /**
+   * Al entregar se pide título y argumentación: un par de párrafos sobre qué se construyó y por
+   * qué (fase 9). Reemplaza a la frase: un reto con argumentación no la pide.
+   */
+  argument: boolean;
   model: { base: number; pieces: ModelPiece[] } | null;
   defaults: BuildTexts;
 }
@@ -98,6 +104,7 @@ export const BUILDS: BuildDef[] = [
     maxPieces: null,
     starter: true,
     story: false,
+    argument: true,
     model: null,
     defaults: {
       title: "Construcción libre",
@@ -116,6 +123,7 @@ export const BUILDS: BuildDef[] = [
     maxPieces: 15,
     starter: false,
     story: false,
+    argument: false,
     model: null,
     defaults: {
       title: "La Torre",
@@ -134,6 +142,7 @@ export const BUILDS: BuildDef[] = [
     maxPieces: null,
     starter: true,
     story: true,
+    argument: true,
     model: null,
     defaults: {
       title: "Un lugar seguro",
@@ -152,6 +161,7 @@ export const BUILDS: BuildDef[] = [
     maxPieces: null,
     starter: false,
     story: false,
+    argument: false,
     model: { base: 10, pieces: CASA },
     defaults: {
       title: "Replica la casa",
@@ -163,13 +173,14 @@ export const BUILDS: BuildDef[] = [
     key: "metafora-buen-dia",
     kind: "metafora",
     tag: "TRABAJO EN EQUIPO",
-    description: "Una pregunta sin respuesta correcta, 30 piezas y una historia. Al entregar, cada persona le pone título y una frase a su obra.",
+    description: "Una pregunta sin respuesta correcta, 30 piezas y una historia. Al entregar, cada persona le pone título a su obra y la argumenta en un par de párrafos.",
     minutes: "10 a 15 min",
     base: 24,
     timeLimit: null,
     maxPieces: 30,
     starter: false,
     story: true,
+    argument: true,
     model: null,
     defaults: {
       title: "Un buen día en el equipo",
@@ -216,6 +227,7 @@ export interface PublicBuild {
   maxPieces: number | null;
   starter: boolean;
   story: boolean;
+  argument: boolean;
   model: { base: number; bricks: Brick[] } | null;
   texts: BuildTexts;
   /** Kit de piezas asignado con el código; null = todas las piezas en todos los colores. */
@@ -227,17 +239,22 @@ export function acceptsKit(def: BuildDef): boolean {
   return def.model === null;
 }
 
-export function publicBuild(def: BuildDef, texts: BuildTexts, kit: KitDef | null = null): PublicBuild {
+/**
+ * `timeLimit` es el tiempo vigente del código (fase 9: el admin lo ajusta en cada reto); sin
+ * pasarlo, el del reto.
+ */
+export function publicBuild(def: BuildDef, texts: BuildTexts, kit: KitDef | null = null, timeLimit: number | null = def.timeLimit): PublicBuild {
   const k = kit && acceptsKit(def) ? kit : null;
   return {
     key: def.key,
     kind: def.kind,
     base: def.base,
-    timeLimit: def.timeLimit,
+    timeLimit,
     maxPieces: def.maxPieces,
     // La pieza de arranque no viene en la bolsa: con kit la base empieza vacía.
     starter: def.starter && !k,
     story: def.story,
+    argument: def.argument,
     model: def.model ? { base: def.model.base, bricks: modelBricks(def) } : null,
     texts,
     kit: k ? publicKit(k) : null,
@@ -258,16 +275,30 @@ export function validateBuildTexts(input: { title: unknown; prompt: unknown; ref
   return { ok: true, value: { title, prompt, reflection } };
 }
 
-/** Título y frase de la obra: obligatorios solo si el reto los pide. */
-export function validateStory(def: BuildDef, input: { title: unknown; phrase: unknown }): { ok: true; value: { title: string | null; phrase: string | null } } | { ok: false; error: string } {
-  if (!def.story) return { ok: true, value: { title: null, phrase: null } };
+export interface WorkStory {
+  title: string | null;
+  phrase: string | null;
+  argument: string | null;
+}
+
+/**
+ * Lo que se escribe al entregar. Con argumentación: título y un par de párrafos. Solo con
+ * historia: título y frase. Sin nada de eso, nada.
+ */
+export function validateStory(def: BuildDef, input: { title: unknown; phrase: unknown; argument?: unknown }): { ok: true; value: WorkStory } | { ok: false; error: string } {
+  if (!def.story && !def.argument) return { ok: true, value: { title: null, phrase: null, argument: null } };
   const title = clean(input.title);
-  const phrase = clean(input.phrase);
   if (!title) return { ok: false, error: "Ponle un título a tu obra." };
-  if (!phrase) return { ok: false, error: "Escribe una frase que cuente tu obra." };
   if (title.length > LIMITS.workTitle) return { ok: false, error: `El título admite máximo ${LIMITS.workTitle} caracteres.` };
+  if (def.argument) {
+    const argument = validateArgument(input.argument);
+    if (!argument.ok) return argument;
+    return { ok: true, value: { title, phrase: null, argument: argument.value } };
+  }
+  const phrase = clean(input.phrase);
+  if (!phrase) return { ok: false, error: "Escribe una frase que cuente tu obra." };
   if (phrase.length > LIMITS.workPhrase) return { ok: false, error: `La frase admite máximo ${LIMITS.workPhrase} caracteres.` };
-  return { ok: true, value: { title, phrase } };
+  return { ok: true, value: { title, phrase, argument: null } };
 }
 
 const KNOWN_PARTS = new Set(PARTS.map((p) => p.id));

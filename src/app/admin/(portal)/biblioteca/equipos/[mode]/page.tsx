@@ -4,6 +4,7 @@ import { currentUser } from "@/lib/auth";
 import { getTeamMode, modeAcceptsKit, TEAM_THUMB } from "@/lib/bricks/team";
 import { KITS, kitTotal } from "@/lib/bricks/kits";
 import { recentSessions } from "@/lib/brick-session";
+import { listCompanies } from "@/lib/queries";
 import { colors, calSans } from "@/lib/theme";
 import { card } from "@/lib/styles";
 import BuildThumb from "@/components/bricks/BuildThumb";
@@ -21,7 +22,8 @@ export default async function ModoEquipoPage({ params }: { params: Promise<{ mod
   const user = (await currentUser())!;
   const mode = getTeamMode((await params).mode);
   if (!mode) notFound();
-  const sessions = (await recentSessions(user, 10)).filter((s) => s.mode === mode.key);
+  const [recent, companies] = await Promise.all([recentSessions(user, 10), user.role === "super" ? listCompanies() : []]);
+  const sessions = recent.filter((s) => s.mode === mode.key);
 
   return (
     <div>
@@ -60,6 +62,7 @@ export default async function ModoEquipoPage({ params }: { params: Promise<{ mod
             mode={mode.key}
             times={mode.times}
             sizes={mode.sizes}
+            companies={companies.map((c) => ({ id: Number(c.id), name: c.name }))}
             // Solo los kits pensados para compartir (el Starter, hasta 4 personas).
             kits={
               modeAcceptsKit(mode)

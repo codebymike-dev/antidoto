@@ -627,10 +627,24 @@ export default function HostScreen({ initial, joinHost, joinUrl }: Props) {
             <button type="button" className={styles.ghostBtn} onClick={downloadMural} disabled={muralBusy || photosBusy || gallery.photos.length === 0}>
               {muralBusy ? "Armando el mural…" : "Descargar el mural"}
             </button>
+            <Link
+              href={`/admin/equipos/${session.id}/exponer`}
+              className={styles.ghostLink}
+              title="Cada equipo expone su obra, destacada el tiempo que definas"
+            >
+              Exponer las obras
+            </Link>
             <Link href={`/admin/reporte/equipos/${session.id}`} className={styles.back} target="_blank">
               Reporte ›
             </Link>
           </div>
+          {teamCount > 0 && (
+            <p className={styles.notice}>
+              {gallery.argued.length === 0
+                ? "Cada equipo puede escribir desde el celular la argumentación de su obra para exponerla."
+                : `${gallery.argued.length} de ${teamCount} ${teamCount === 1 ? "equipo escribió" : "equipos escribieron"} su argumentación.`}
+            </p>
+          )}
           <span className={styles.meter} title="Estimado: cada publicación por cada pantalla que la recibe">
             {snap.ablyMessages.toLocaleString("es-CO")} mensajes de tiempo real
           </span>

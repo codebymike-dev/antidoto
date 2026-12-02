@@ -7,7 +7,7 @@ import { PARTICIPATION_COOKIE } from "./participation";
 import { isExpired } from "./expiry";
 import { audit, requireSuper } from "./admin-guard";
 import { getBuild, imageMime, matchScore, MAX_IMAGE_BYTES, modelBricks, validateBuildTexts, validateStory, validateWork, type BuildDef } from "./bricks/challenges";
-import { missionBuild, participationKit } from "./build-data";
+import { missionBuild, participationKit, participationTimeLimit } from "./build-data";
 import type { KitDef } from "./bricks/kits";
 import type { Blocked, BlockReason } from "./experience-actions";
 
@@ -45,12 +45,24 @@ async function buildContext(): Promise<BuildContext | { error: string; reason: B
  * Arranca la obra al cerrar la consigna. El reloj de los retos con tiempo corre desde aquí y
  * lo lleva el servidor: recargar la página no lo reinicia.
  */
-export async function startBuild(): Promise<{ ok: true; elapsedMs: number } | Blocked> {
+export async function startBuild(): Promise<{ ok: true; elapsedMs: number; timeLimit: number | null } | Blocked> {
   const ctx = await buildContext();
   if ("error" in ctx) return { ok: false, error: ctx.error, reason: ctx.reason };
   await run("INSERT OR IGNORE INTO brick_works (participation_id, started_ms) VALUES (?, ?)", [ctx.participationId, Date.now()]);
   const row = await one<{ started_ms: number }>("SELECT started_ms FROM brick_works WHERE participation_id = ?", [ctx.participationId]);
-  return { ok: true, elapsedMs: Math.max(0, Date.now() - Number(row!.started_ms)) };
+  return { ok: true, elapsedMs: Math.max(0, Date.now() - Number(row!.started_ms)), timeLimit: await participationTimeLimit(ctx.participationId, ctx.def) };
+}
+
+/**
+ * El reloj vigente, para que el constructor se entere si el admin cambió el tiempo del reto en
+ * plena actividad (fase 9). Lo pregunta cada pocos segundos mientras se construye.
+ */
+export async function buildClock(): Promise<{ ok: true; elapsedMs: number; timeLimit: number | null } | Blocked> {
+  const ctx = await buildContext();
+  if ("error" in ctx) return { ok: false, error: ctx.error, reason: ctx.reason };
+  const row = await one<{ started_ms: number }>("SELECT started_ms FROM brick_works WHERE participation_id = ?", [ctx.participationId]);
+  if (!row) return { ok: false, error: "Todavía no empiezas.", reason: "other" };
+  return { ok: true, elapsedMs: Math.max(0, Date.now() - Number(row.started_ms)), timeLimit: await participationTimeLimit(ctx.participationId, ctx.def) };
 }
 
 async function readData(formData: FormData): Promise<Uint8Array | null> {
@@ -77,7 +89,7 @@ export async function saveDraft(formData: FormData): Promise<{ ok: true } | Bloc
 }
 
 /**
- * Entrega la obra: piezas, foto y, si el reto lo pide, título y frase. Devuelve un resultado en
+ * Entrega la obra: piezas, foto y, si el reto lo pide, título y frase o título y argumentación. Devuelve un resultado en
  * vez de redirigir para que el constructor pueda reintentar si no hubo conexión.
  */
 export async function submitWork(formData: FormData): Promise<{ ok: true } | Blocked> {
@@ -87,7 +99,7 @@ export async function submitWork(formData: FormData): Promise<{ ok: true } | Blo
   const work = data ? validateWork(ctx.def, data, ctx.kit) : ({ ok: false, error: "No llegó la obra." } as const);
   if (!work.ok) return { ok: false, error: work.error, reason: "other" };
   if (work.bricks.length === 0) return { ok: false, error: "Pon al menos una pieza antes de entregar.", reason: "other" };
-  const story = validateStory(ctx.def, { title: formData.get("title"), phrase: formData.get("phrase") });
+  const story = validateStory(ctx.def, { title: formData.get("title"), phrase: formData.get("phrase"), argument: formData.get("argument") });
   if (!story.ok) return { ok: false, error: story.error, reason: "other" };
 
   const file = formData.get("image");
@@ -108,7 +120,14 @@ export async function submitWork(formData: FormData): Promise<{ ok: true } | Blo
        image = excluded.image, image_mime = excluded.image_mime, updated_at = excluded.updated_at, submitted_at = excluded.submitted_at`,
     [ctx.participationId, data!, work.bricks.length, story.value.title, story.value.phrase, image, mime, Date.now()],
   );
-  // Quien no quiere mostrar su obra queda fuera del mural; el admin la sigue viendo en los resultados.
+  if (story.value.argument) {
+    await run(
+      `INSERT INTO brick_work_arguments (participation_id, body) VALUES (?, ?)
+       ON CONFLICT(participation_id) DO UPDATE SET body = excluded.body, created_at = datetime('now')`,
+      [ctx.participationId, story.value.argument],
+    );
+  }
+  // Quien no quiere mostrar su obra queda fuera del mural y de la exposición; el admin la sigue viendo en los resultados.
   if (formData.get("share") === "0") await run("INSERT OR IGNORE INTO brick_work_hidden (participation_id) VALUES (?)", [ctx.participationId]);
   else await run("DELETE FROM brick_work_hidden WHERE participation_id = ?", [ctx.participationId]);
   await run(

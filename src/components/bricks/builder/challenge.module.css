@@ -460,3 +460,22 @@
   height: 20px;
   accent-color: var(--brand-edge);
 }
+
+/* Argumentación de la obra (fase 9): un par de párrafos, con espacio para escribirlos. */
+.field textarea.argument {
+  min-height: 180px;
+}
+
+.counter {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.counter[data-short] {
+  color: var(--brand-ink);
+}
+
+.argumentText {
+  white-space: pre-line;
+}

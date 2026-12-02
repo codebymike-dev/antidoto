@@ -265,6 +265,42 @@ Con esto se resuelve la decisión abierta 3: la votación ya es opcional.
 - Niveles de calidad automáticos, modo foto Ultra, recorrido de la guía de §5 completo.
 - Revisión legal de nombre y arte antes del lanzamiento público.
 
+### Fase 9: argumentación, tiempos por reto y exposición
+
+Pedido del usuario el 2026-11-26: al terminar su figura, cada participante la argumenta en un par
+de párrafos; el admin pone el tiempo de cada reto; al final queda el registro de las obras por
+empresa y por actividad; y cada persona expone su obra con la suya destacada en el proyector el
+tiempo que el admin define. Aplica a los retos individuales y a la construcción en equipo.
+
+**Estado (2026-11-26)**: hecha en local, detrás de `BRICKS_VISIBLE` como todo el constructor.
+
+- **Argumentación**: los retos creativos (`argument: true` en `challenges.ts`: libre, lugar seguro
+  y metáfora) piden al entregar título y argumentación de 200 a 2.000 caracteres, con sus
+  párrafos (`validateArgument` en `src/lib/bricks/expo.ts`). Reemplaza a la frase; La Torre y
+  Replica no la piden (son de destreza). Tabla `brick_work_arguments`. En equipo, cualquiera del
+  equipo la escribe desde el celular al terminar y los demás la corrigen (`brick_team_arguments`,
+  acción `argue` de `/api/bricks/gallery`); el proyector cuenta cuántos equipos escribieron.
+- **Tiempos por código**: al asignar un reto el admin pone el tiempo para construir (minutos o
+  "Sin reloj") y el de exposición por obra; los cambia después en "Opciones del código"
+  (`setCodeTiming`). Tabla `activity_code_timing`; sin fila valen el reloj del reto y 60 s. El
+  constructor pregunta cada 15 s (`buildClock`) y recalcula el plazo desde que la persona empezó,
+  con aviso en pantalla. En equipo sigue el tiempo de la sala al lanzarla, con el "+1 min".
+- **Exposición** (`ExpoStage.tsx`): `/admin/exponer/[misión]/[empresa]` y
+  `/admin/equipos/[id]/exponer`, a pantalla completa. Cuadrícula que se ajusta para que todas las
+  obras quepan en el viewport (`fitGrid`; si no caben a 180 px, se desplaza). Al tocar una, la
+  obra vuela desde su tarjeta al centro (FLIP con transform), las demás se atenúan y al lado van
+  autor, título y argumentación con el reloj. Pausar, +15 s, Terminar, Siguiente; Esc, espacio y
+  flecha. Al acabarse el tiempo dice "¡Tiempo!" y vuelve sola a la cuadrícula, con la obra marcada
+  como "Expuso". El tiempo por obra se ajusta arriba y se guarda (`activity_code_timing` o
+  `brick_session_expo`). Las obras privadas no salen.
+- **Registro**: `/admin/obras` (menú "Obras"), por empresa y actividad, con foto, argumentación,
+  autor y fecha, filtros y CSV (`src/lib/works-registry.ts`). Las sesiones en equipo entran si
+  tienen empresa: el superadmin ahora la elige al abrir la sala. La argumentación sale también en
+  los resultados de la actividad, el cierre del participante y el reporte de equipos.
+
+**Tablas nuevas**: `activity_code_timing`, `brick_work_arguments`, `brick_team_arguments` y
+`brick_session_expo`. Migrar producción antes de desplegar.
+
 ## Decisiones tomadas después del plan
 
 - **Bisagras por pasos** (2026-10-09): quedan para después, fuera de las fases actuales. Existen

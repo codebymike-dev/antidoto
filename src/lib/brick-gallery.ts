@@ -3,7 +3,8 @@ import { all, one, run } from "./db";
 import type { AdminUser } from "./auth";
 import { audit } from "./admin-guard";
 import { publishBestEffort, publishReliable } from "./realtime";
-import { imageMime, MAX_IMAGE_BYTES } from "./bricks/challenges";
+import { imageMime, LIMITS, MAX_IMAGE_BYTES } from "./bricks/challenges";
+import { validateArgument } from "./bricks/expo";
 import { GALLERY_CATEGORIES, galleryOrder, MIN_GALLERY_WORKS, tally, voteRejection, type CategoryResult, type GalleryStatus } from "./bricks/gallery";
 import { teamIdentity } from "./bricks/team";
 import { hostChannel, sessionChannel, teamChannel } from "./bricks/channels";
@@ -97,16 +98,33 @@ export interface HostGallery {
   players: number;
   /** Solo al mostrar resultados: durante la votación ni el proyector adelanta nada. */
   results: CategoryWinners[] | null;
+  /** Equipos que ya escribieron su argumentación (fase 9). */
+  argued: number[];
+}
+
+async function arguedTeams(sessionId: number): Promise<number[]> {
+  const rows = await all<{ team_id: number }>(
+    "SELECT a.team_id FROM brick_team_arguments a JOIN brick_teams t ON t.id = a.team_id WHERE t.session_id = ?",
+    [sessionId],
+  );
+  return rows.map((r) => Number(r.team_id));
 }
 
 export async function hostGallery(sessionId: number, teams: TeamView[]): Promise<HostGallery> {
-  const [status, hidden, photos, votes] = await Promise.all([galleryStatus(sessionId), hiddenTeams(sessionId), photoTeams(sessionId), votesOf(sessionId)]);
+  const [status, hidden, photos, votes, argued] = await Promise.all([
+    galleryStatus(sessionId),
+    hiddenTeams(sessionId),
+    photoTeams(sessionId),
+    votesOf(sessionId),
+    arguedTeams(sessionId),
+  ]);
   const order = shownTeams(sessionId, teams, hidden);
   return {
     status,
     order,
     hidden,
     photos,
+    argued,
     voters: new Set(votes.map((v) => v.playerId)).size,
     players: teams.reduce((n, t) => n + t.members.length, 0),
     results: status === "results" ? withNames(tally(votes, order), teams, order) : null,
@@ -177,6 +195,10 @@ export interface PlayerGallery {
   canHide: boolean;
   hasPhoto: boolean;
   results: CategoryWinners[] | null;
+  /** La argumentación del equipo (fase 9): quién la guardó por última vez, para corregirla entre todos. */
+  argument: { title: string; body: string; author: string } | null;
+  /** Ya se puede escribir: la sesión terminó. */
+  canArgue: boolean;
 }
 
 export async function playerGallery(playerId: string): Promise<Result<{ gallery: PlayerGallery }>> {
@@ -184,12 +206,13 @@ export async function playerGallery(playerId: string): Promise<Result<{ gallery:
   if (!p) return err("No estás en ninguna sesión.", 401);
   const s = await getSession(p.session_id);
   if (!s) return err("La sesión ya no existe.", 404);
-  const [teams, status, hidden, photos, votes] = await Promise.all([
+  const [teams, status, hidden, photos, votes, argument] = await Promise.all([
     teamsOf(s.id),
     galleryStatus(s.id),
     hiddenTeams(s.id),
     photoTeams(s.id),
     votesOf(s.id),
+    one<{ title: string; body: string; author: string }>("SELECT title, body, author FROM brick_team_arguments WHERE team_id = ?", [p.team_id]),
   ]);
   const order = shownTeams(s.id, teams, hidden);
   const mine = votes.filter((v) => v.playerId === p.id);
@@ -205,8 +228,38 @@ export async function playerGallery(playerId: string): Promise<Result<{ gallery:
       canHide: s.status === "finished" && status === null,
       hasPhoto: photos.includes(p.team_id),
       results: status === "results" ? withNames(tally(votes, order), teams, order) : null,
+      argument: argument ? { title: argument.title, body: argument.body, author: argument.author } : null,
+      canArgue: s.status === "finished",
     },
   };
+}
+
+/**
+ * La argumentación de la obra del equipo: título y un par de párrafos. La escribe cualquiera del
+ * equipo cuando termina la construcción y los demás la pueden corregir; gana el último que guarda.
+ */
+export async function saveTeamArgument(playerId: string, input: { title: unknown; body: unknown }): Promise<Result> {
+  const p = await getPlayer(playerId);
+  if (!p) return err("No estás en ninguna sesión.", 401);
+  const s = await getSession(p.session_id);
+  if (!s) return err("La sesión ya no existe.", 404);
+  if (s.status !== "finished") return err("Se escribe al terminar de construir.", 409);
+  const title = String(input.title ?? "").replace(/\s+/g, " ").trim();
+  if (!title) return err("Ponle un título a la obra del equipo.");
+  if (title.length > LIMITS.workTitle) return err(`El título admite máximo ${LIMITS.workTitle} caracteres.`);
+  const body = validateArgument(input.body);
+  if (!body.ok) return err(body.error);
+  await run(
+    `INSERT INTO brick_team_arguments (team_id, title, body, author, updated_at) VALUES (?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(team_id) DO UPDATE SET title = excluded.title, body = excluded.body, author = excluded.author, updated_at = excluded.updated_at`,
+    [p.team_id, title, body.value, p.nickname],
+  );
+  // El resto del equipo la ve sin recargar; el proyector cuenta cuántos equipos ya escribieron.
+  await publishBestEffort(teamChannel(s.id, p.team_id), "gallery", { argued: true });
+  await publishBestEffort(hostChannel(s.id), "roster", { teamId: p.team_id });
+  const members = await one<{ n: number }>("SELECT COUNT(*) AS n FROM brick_players WHERE team_id = ?", [p.team_id]);
+  await countMessages(s.id, Number(members?.n ?? 0) + 1);
+  return { ok: true };
 }
 
 export async function castVote(playerId: string, category: string, teamId: number): Promise<Result> {
@@ -275,6 +328,8 @@ export interface SessionReport {
   gallery: HostGallery;
   /** Votos por categoría, para el reporte: cuánta gente votó en cada una. */
   votesByCategory: Record<string, number>;
+  /** Argumentación de cada equipo que la escribió (fase 9), por id del equipo. */
+  arguments: Record<number, { title: string; body: string; author: string }>;
 }
 
 export async function sessionReport(id: number, user: AdminUser): Promise<SessionReport | null> {
@@ -288,6 +343,10 @@ export async function sessionReport(id: number, user: AdminUser): Promise<Sessio
   const votesByCategory: Record<string, number> = {};
   for (const v of votes) votesByCategory[v.category] = (votesByCategory[v.category] ?? 0) + 1;
   const dates = await one<{ created_at: string; finished_at: string | null }>("SELECT created_at, finished_at FROM brick_sessions WHERE id = ?", [s.id]);
+  const args = await all<{ team_id: number; title: string; body: string; author: string }>(
+    "SELECT a.team_id, a.title, a.body, a.author FROM brick_team_arguments a JOIN brick_teams t ON t.id = a.team_id WHERE t.session_id = ?",
+    [s.id],
+  );
   return {
     session: {
       id: s.id,
@@ -304,5 +363,6 @@ export async function sessionReport(id: number, user: AdminUser): Promise<Sessio
     teams,
     gallery,
     votesByCategory,
+    arguments: Object.fromEntries(args.map((a) => [Number(a.team_id), { title: a.title, body: a.body, author: a.author }])),
   };
 }
