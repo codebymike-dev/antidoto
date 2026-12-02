@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+// En desarrollo no se fuerza https: el navegador solo lo perdona en localhost, y para probar
+// desde un celular el servidor se abre por la IP de la red (http://192.168.x.x:3000).
+const UPGRADE = process.env.NODE_ENV === "production" ? "upgrade-insecure-requests;" : "";
+
 // Nonce por request: Next.js lo detecta automáticamente en el header
 // Content-Security-Policy y lo aplica a los <script> que él mismo inyecta
 // para la hidratación (no hay que tocar los componentes).
@@ -17,7 +21,7 @@ export function proxy(request: NextRequest) {
     base-uri 'self';
     form-action 'self';
     frame-ancestors 'none';
-    upgrade-insecure-requests;
+    ${UPGRADE}
   `
     .replace(/\s{2,}/g, " ")
     .trim();

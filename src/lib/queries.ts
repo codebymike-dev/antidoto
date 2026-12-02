@@ -14,7 +14,8 @@ export interface GroupRow {
   company_id: number;
   participantes: number;
   avance: number;
-  promedio: number;
+  /** Puntaje promedio; null si nadie tiene puntaje (los retos de construcción no puntúan). */
+  promedio: number | null;
   estado: Estado;
   fecha: string;
   expira: string | null;
@@ -33,7 +34,7 @@ export interface MissionOverview {
 const GROUP_METRICS = `
   COUNT(p.id) AS participantes,
   CAST(COALESCE(AVG(p.avance), 0) AS INTEGER) AS avance,
-  COALESCE(ROUND(AVG(p.puntaje), 1), 0) AS promedio
+  ROUND(AVG(p.puntaje), 1) AS promedio
 `;
 
 /** El estado 'vencido' se deriva de la fecha, nunca se guarda. */
@@ -106,7 +107,7 @@ export async function listGroups(missionId: string, user: AdminUser): Promise<Gr
     company_id: number;
     participantes: number;
     avance: number;
-    promedio: number;
+    promedio: number | null;
     estado: string;
     fecha: string;
     expira: string | null;
@@ -126,7 +127,7 @@ export async function listGroups(missionId: string, user: AdminUser): Promise<Gr
     ...r,
     participantes: Number(r.participantes),
     avance: Number(r.avance),
-    promedio: Number(r.promedio),
+    promedio: r.promedio === null ? null : Number(r.promedio),
     estado: resolveEstado(r.estado, r.expira),
   }));
 }
@@ -162,7 +163,7 @@ export async function listParticipants(activityCodeId: number, limit = 3) {
   return rows.map((r) => ({
     nombre: r.nombre,
     avance: Number(r.avance),
-    puntaje: (Number(r.puntaje) || 0).toFixed(1),
+    puntaje: r.puntaje === null ? "–" : Number(r.puntaje).toFixed(1),
   }));
 }
 

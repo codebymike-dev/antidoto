@@ -2,7 +2,9 @@
 
 ## Construcción 3D: argumentación, tiempos y exposición (fase 9)
 
-Hecha en local el 2026-11-26 (ver la fase 9 de `docs/plan-construccion-3d.md`).
+Hecha en local el 2026-11-26 (ver la fase 9 de `docs/plan-construccion-3d.md`). Encendida el
+2026-12-02 (`BRICKS_VISIBLE = true` en `src/lib/bricks/visible.ts`); sale en producción con el
+próximo despliegue.
 
 Auditada de punta a punta el 2026-12-02 con base local, el interruptor encendido solo durante la
 prueba y Chromium automatizado (celular de 390 px, proyector de 1920, 1280 y 1024 px): asignar con
@@ -20,16 +22,18 @@ argumentación del equipo, reporte y exposición con 3 y con 24 obras. Se arregl
   verticales y quedaban con franjas); con la cuadrícula desplazada la obra destacada salía fuera
   de la pantalla; el foco no volvía a la tarjeta al terminar con Esc.
 - El proyector contaba en "X de N escribieron" a los equipos sin piezas; el PIN sale con espacio.
+- (2026-12-02, después) El "Promedio" de grupos y el puntaje de cada participante salen vacíos
+  ("–" en pantalla y en el PDF, celda vacía en el CSV) cuando nadie tiene puntaje, en vez de 0; la
+  exposición deja tarjetas de hasta 130 px con rótulo compacto (24 obras caben enteras desde
+  1280 px); en el celular el constructor muestra solo el título del reto, en dos líneas si hace
+  falta, sin la marca cortada.
+- (2026-12-02) Migración aplicada en producción: ya están `activity_code_timing`,
+  `brick_work_arguments`, `brick_team_arguments` y `brick_session_expo`.
 
 Falta:
 
-- Correr `npm run db:migrate` en producción antes de desplegar (cuatro tablas nuevas).
 - Probar en celulares reales y en un proyector real (la auditoría no mide gestos táctiles reales,
   fluidez con GPU ni el sonido).
-- Menores vistos y no tocados: en la tabla de grupos el "Promedio" sale 0 cuando nadie tiene
-  puntaje (pasa en todas las actividades, también en los retos de construcción, que no puntúan); con
-  24 obras a 1280 px o menos la cuadrícula se desplaza en vez de caber entera (a 1920 caben); en el
-  celular el encabezado del constructor corta "BRICKS SERIOUS PLAY" a la mitad.
 - Decidir si el admin de empresa también puede cambiar el tiempo para construir (hoy solo el
   superadmin, como el resto de las opciones del código; el tiempo de exposición sí lo ajusta
   cualquiera desde el proyector).

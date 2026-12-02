@@ -290,6 +290,19 @@
   text-overflow: ellipsis;
 }
 
+.grid[data-compact] .caption {
+  padding: 16px 8px 6px;
+}
+
+.grid[data-compact] .captionName {
+  gap: 5px;
+  font-size: 12.5px;
+}
+
+.grid[data-compact] .captionTitle {
+  display: none;
+}
+
 .dot {
   flex: none;
   width: 10px;

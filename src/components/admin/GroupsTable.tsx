@@ -13,7 +13,7 @@ interface Group {
   empresa: string;
   participantes: number;
   avance: number;
-  promedio: number;
+  promedio: number | null;
   estado: Estado;
   participantsPreview: { nombre: string; avance: number; puntaje: string }[];
 }
@@ -110,7 +110,7 @@ export default function GroupsTable({ groups }: { groups: Group[] }) {
                     {g.avance}%
                   </span>
                 </div>
-                <span style={{ fontSize: 13.5, color: colors.ink }}>{g.promedio}</span>
+                <span style={{ fontSize: 13.5, color: colors.ink }}>{g.promedio ?? "–"}</span>
                 <span
                   style={{
                     fontSize: 11,
@@ -233,7 +233,7 @@ export default function GroupsTable({ groups }: { groups: Group[] }) {
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: colors.muted }}>
                       <span>Promedio</span>
-                      <span>{cg.promedio}</span>
+                      <span>{cg.promedio ?? "–"}</span>
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: colors.muted }}>
                       <span>Participantes</span>

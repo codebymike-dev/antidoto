@@ -24,7 +24,10 @@ interface Props {
 }
 
 const GAP = 16;
-const MIN_TILE = 180;
+/** Por debajo de esto la cuadrícula se desplaza: unas 24 obras caben enteras desde 1280 px. */
+const MIN_TILE = 130;
+/** Tarjetas angostas: solo el nombre, en una franja más baja, para que se vea la obra. */
+const COMPACT_TILE = 175;
 /** Alto / ancho de cada tarjeta antes de medir las fotos (4:3 apaisada). */
 const ASPECT = 0.75;
 /** Las fotos salen con la forma de la pantalla de quien construyó (verticales en el celular). */
@@ -405,6 +408,7 @@ export default function ExpoStage({ expo, target, storageKey, notice }: Props) {
             <ul
               className={styles.grid}
               data-spot={active !== null || undefined}
+              data-compact={(fit && fit.tile < COMPACT_TILE) || undefined}
               style={
                 fit
                   ? {

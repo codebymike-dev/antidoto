@@ -130,7 +130,7 @@ export default async function ReporteActividadPage({ params }: { params: Promise
                   </td>
                   <td style={{ ...reportTd, textAlign: "right" }}>{g.participantes}</td>
                   <td style={{ ...reportTd, textAlign: "right" }}>{g.avance}%</td>
-                  <td style={{ ...reportTd, textAlign: "right" }}>{g.promedio.toFixed(1).replace(".", ",")}</td>
+                  <td style={{ ...reportTd, textAlign: "right" }}>{g.promedio === null ? "–" : g.promedio.toFixed(1).replace(".", ",")}</td>
                   <td style={reportTd}>{g.expira ? formatDateTime(g.expira).split(",")[0] : "Sin fecha"}</td>
                 </tr>
               );
