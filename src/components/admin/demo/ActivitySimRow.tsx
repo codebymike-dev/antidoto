@@ -57,9 +57,12 @@ export default function ActivitySimRow({ codeId, code, title, resultsHref, repor
 
   useEffect(() => {
     if (!running) return;
-    void call("tick");
+    const first = setTimeout(() => void call("tick"), 0);
     const id = setInterval(() => void call("tick"), POLL_MS);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, codeId]);
 

@@ -51,9 +51,12 @@ export default function SimPanel({ matchId, initial, finished }: Props) {
   const running = !finished && !sim.finished && !sim.paused;
   useEffect(() => {
     if (!running) return;
-    void call("tick");
+    const first = setTimeout(() => void call("tick"), 0);
     const id = setInterval(() => void call("tick"), TICK_MS);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, matchId]);
 
