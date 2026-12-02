@@ -752,14 +752,17 @@
 }
 
 /* Panel flotante de Empresas en el menú contraído. */
+/* Sin posición propia: la píldora animada mide los enlaces contra el menú entero. El panel
+   queda donde caería en el flujo (top: auto) y sube a la altura del ícono. */
 .flyWrap {
-  position: relative;
+  display: block;
 }
 
 .fly {
   position: absolute;
   left: calc(100% + 10px);
-  top: -8px;
+  top: auto;
+  margin-top: -52px;
   width: 290px;
   background: var(--ink);
   border-radius: 16px;

@@ -8,7 +8,7 @@ import { logoutAction } from "@/lib/actions";
 import { createGame } from "@/lib/live-games-actions";
 import { togglePinnedCompany } from "@/lib/sidebar-actions";
 import { ANTIDOTO_WHATSAPP } from "@/lib/contact";
-import type { CompanySidebar, LiveSummary, SidebarCompany, SidebarData, SuperSidebar } from "@/lib/sidebar-types";
+import type { LiveSummary, SidebarCompany, SidebarData, SuperSidebar } from "@/lib/sidebar-types";
 import { activeKey, mainNav, type NavEntry } from "./nav-model";
 import {
   BuildingI,
@@ -477,8 +477,8 @@ function Pinned({ data, pathname, rail }: { data: SuperSidebar; pathname: string
       </div>
       {data.pinned.map((c) => {
         const href = `/admin/empresas/${c.id}`;
-        return (
-          <Link key={c.id} href={href} className={s.pin} aria-current={pathname === href ? "page" : undefined} onClick={(e) => editing && e.preventDefault()}>
+        const body = (
+          <>
             <Mono c={c} />
             <span className={s.pinBody}>
               <span className={s.pinName}>{c.name}</span>
@@ -486,24 +486,24 @@ function Pinned({ data, pathname, rail }: { data: SuperSidebar; pathname: string
                 <span style={{ width: `${c.avance}%`, background: c.avance < 20 ? "#FFAA5A" : undefined }} />
               </span>
             </span>
-            {editing ? (
-              <button
-                type="button"
-                className={s.unpin}
-                aria-label={`Quitar ${c.name} de fijadas`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  unpin(c.id);
-                }}
-              >
+          </>
+        );
+        if (editing) {
+          return (
+            <div key={c.id} className={s.pin}>
+              {body}
+              <button type="button" className={s.unpin} aria-label={`Quitar ${c.name} de fijadas`} onClick={() => unpin(c.id)}>
                 <XI />
               </button>
-            ) : (
-              <span className={s.pct} aria-label={`avance ${c.avance}%`}>
-                {c.avance}%
-              </span>
-            )}
+            </div>
+          );
+        }
+        return (
+          <Link key={c.id} href={href} className={s.pin} aria-current={pathname === href ? "page" : undefined}>
+            {body}
+            <span className={s.pct} aria-label={`avance ${c.avance}%`}>
+              {c.avance}%
+            </span>
           </Link>
         );
       })}
@@ -631,5 +631,3 @@ function Account({ data, rail, accountName, accountRole, showDocs, onShortcuts }
     </div>
   );
 }
-
-export type { CompanySidebar };
