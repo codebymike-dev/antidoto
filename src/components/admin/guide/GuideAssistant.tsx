@@ -1,6 +1,6 @@
 "use client";
 
-// Asistente de guías del portal: el botón "Guía" de la barra superior abre la lista de recorridos;
+// Asistente de guías del portal: el botón "Guía del portal" del menú lateral abre la lista de recorridos;
 // al elegir uno, un globo acompaña al admin pantalla por pantalla e ilumina lo que toca usar. No
 // bloquea nada: la página se sigue usando normal mientras la guía está abierta.
 
@@ -11,14 +11,17 @@ import { guidesFor, resolveStep, startStep, stepHref, stepMatches, type Guide, t
 import { CheckIcon } from "@/components/icons";
 import { guideStore } from "./guide-store";
 import styles from "./guide.module.css";
+import side from "../sidebar/sidebar.module.css";
 
 interface Props {
   role: GuideRole;
   /** Empresa del admin de empresa: para llevarlo directo a su página. */
   companyId: number | null;
+  /** Fila con el avance en el menú abierto, o solo el ícono en el menú contraído. */
+  variant?: "sidebar" | "rail";
 }
 
-export default function GuideAssistant({ role, companyId }: Props) {
+export default function GuideAssistant({ role, companyId, variant = "sidebar" }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const state = useSyncExternalStore(guideStore.subscribe, guideStore.get, guideStore.server);
@@ -34,6 +37,8 @@ export default function GuideAssistant({ role, companyId }: Props) {
   useEffect(() => {
     if (guide && stepIndex !== state.active?.step) guideStore.go(stepIndex, 1);
   }, [guide, stepIndex, state.active?.step]);
+
+  const doneCount = guides.filter((g) => state.done.includes(g.id)).length;
 
   function start(g: Guide) {
     const first = startStep(g, pathname);
@@ -59,17 +64,33 @@ export default function GuideAssistant({ role, companyId }: Props) {
       <button
         ref={launcher}
         type="button"
-        className={styles.launcher}
+        className={variant === "rail" ? `${side.square} ${side.hasTip}` : `${side.item} ${side.guideRow}`}
         onClick={openPanel}
         aria-haspopup="dialog"
         aria-expanded={panelOpen}
-        aria-label="Guía paso a paso"
+        aria-label={`Guía paso a paso: ${doneCount} de ${guides.length} hechas`}
       >
-        <span className={styles.launcherIcon} aria-hidden>
-          ?
-        </span>
-        <span className={styles.launcherText}>Guía</span>
-        {!state.seen && <span className={styles.launcherDot} aria-label="Nuevo" />}
+        <GuideRing done={doneCount} total={guides.length} />
+        {variant === "sidebar" && (
+          <>
+            <span className={side.itemLabel}>Guía del portal</span>
+            {state.seen ? (
+              <span className={side.pct}>
+                {doneCount} de {guides.length}
+              </span>
+            ) : (
+              <span className={side.fresh}>Nuevo</span>
+            )}
+          </>
+        )}
+        {variant === "rail" && (
+          <span className={side.tip}>
+            Guía del portal{" "}
+            <em>
+              {doneCount} de {guides.length}
+            </em>
+          </span>
+        )}
       </button>
       {panelOpen &&
         createPortal(<GuidePanel guides={guides} done={state.done} activeId={guide?.id ?? null} onStart={start} onClose={closePanel} />, document.body)}
@@ -87,6 +108,30 @@ export default function GuideAssistant({ role, companyId }: Props) {
           document.body,
         )}
     </>
+  );
+}
+
+/** Anillo con cuántas guías van hechas. */
+function GuideRing({ done, total }: { done: number; total: number }) {
+  const r = 15;
+  const len = 2 * Math.PI * r;
+  return (
+    <svg aria-hidden width="22" height="22" viewBox="0 0 36 36" style={{ flex: "none" }}>
+      <circle cx="18" cy="18" r={r} fill="none" stroke="rgba(255,255,255,.14)" strokeWidth="4" />
+      {done > 0 && (
+        <circle
+          cx="18"
+          cy="18"
+          r={r}
+          fill="none"
+          stroke="#3BC8F3"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray={`${(len * done) / Math.max(1, total)} ${len}`}
+          transform="rotate(-90 18 18)"
+        />
+      )}
+    </svg>
   );
 }
 

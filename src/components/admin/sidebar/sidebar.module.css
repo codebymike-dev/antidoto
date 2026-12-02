@@ -1235,3 +1235,20 @@
     animation: none;
   }
 }
+
+/* Lanzador de la guía paso a paso (GuideAssistant). */
+.guideRow {
+  border: none;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  color: #cfe3ea;
+  font-family: inherit;
+  height: 40px;
+}
+
+.guideRow:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
