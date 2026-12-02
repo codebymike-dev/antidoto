@@ -76,7 +76,8 @@ export interface MatchReport {
 
 /** Reporte completo de una partida del juego, si el admin puede verla. */
 export async function getMatchReport(gameId: number, matchId: number, user: AdminUser): Promise<MatchReport | null> {
-  const { clause, args } = companyFilter(user.role, user.company_id, "m.company_id");
+  // El reporte de una partida del modo demo se abre desde esa página: no sale en el historial.
+  const { clause, args } = companyFilter(user.role, user.company_id, "m.company_id", { includeSandbox: true });
   const match = await one<MatchSummary & { game_id: number; game_title: string; company_id: number | null; current_position: number | null }>(
     `SELECT m.id, m.pin, m.status, m.created_at, m.started_at, m.finished_at, u.username AS host, c.closes_at,
             m.game_id, g.title AS game_title, m.company_id, m.current_position, 0 AS players, 0 AS answers

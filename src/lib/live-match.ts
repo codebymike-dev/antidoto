@@ -84,7 +84,7 @@ function toState(row: MatchRow): MatchState {
 
 /** Partida visible para el admin (misma regla de empresa que el resto del portal). */
 export async function getMatchForHost(matchId: number, user: AdminUser): Promise<MatchRow | null> {
-  const { clause, args } = companyFilter(user.role, user.company_id, "m.company_id");
+  const { clause, args } = companyFilter(user.role, user.company_id, "m.company_id", { includeSandbox: true });
   return one<MatchRow>(
     `SELECT ${MATCH_COLUMNS} FROM ${MATCH_FROM} WHERE m.id = ? ${clause}`,
     [matchId, ...args]
@@ -363,7 +363,9 @@ export async function closeExpiredChallenges(): Promise<void> {
 export async function createMatch(
   user: AdminUser,
   gameId: number,
-  closesAt: string | null = null
+  closesAt: string | null = null,
+  /** Modo demo: la partida queda a nombre de la empresa de prueba. */
+  opts: { companyId?: number } = {}
 ): Promise<Result<{ matchId: number; pin: string }>> {
   const game = await getGame(gameId, user);
   if (!game) return err("El juego no existe o no tienes acceso.", 404);
@@ -381,7 +383,7 @@ export async function createMatch(
   await closeExpiredChallenges();
 
   // La partida queda a nombre de la empresa del juego, o de la del host si el juego es global.
-  const companyId = user.role === "empresa" ? user.company_id : game.company_id;
+  const companyId = opts.companyId ?? (user.role === "empresa" ? user.company_id : game.company_id);
   for (let attempt = 0; attempt < 10; attempt++) {
     const pin = generatePin();
     try {
@@ -606,6 +608,27 @@ export async function submitAnswer(
   });
   return { ok: true };
 }
+
+// --- Modo demo -------------------------------------------------------------------------
+// Los bots escriben directo en la base (src/lib/sandbox/live-sim.ts); estas funciones hacen
+// lo mismo que joinMatch y submitAnswer hacen después de escribir.
+
+export const matchState = toState;
+
+/** Avisa a la pantalla del host que cambió la lista de jugadores. */
+export async function announcePlayers(match: MatchRow): Promise<void> {
+  await publishPlayers(match.id, match.join_locked === 1);
+}
+
+/** Tras respuestas de bots: contador del host y cierre de la pregunta si ya respondieron todos. */
+export async function afterBotAnswers(match: MatchRow, q: FullQuestion, questions: FullQuestion[], now: number): Promise<void> {
+  const { answered, players } = await answerCounts(match.id, q.id);
+  await publishHost(match.id, { name: "answers", data: { position: q.position, answered, players } });
+  if (shouldEndQuestion(toState(match), now, answered, players)) await transition(match, "endQuestion", now, questions);
+}
+
+/** Cierra la pregunta si venció su tiempo, aunque el proyector esté cerrado. */
+export const closeIfDue = (match: MatchRow, now: number) => maybeClose(match, now);
 
 // --- Fotos de estado -------------------------------------------------------------------
 

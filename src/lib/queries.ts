@@ -2,7 +2,7 @@ import "server-only";
 import { all, one } from "./db";
 import type { AdminUser } from "./auth";
 import type { Estado } from "./types";
-import { companyFilter, LIVE_CODE } from "./scope";
+import { companyFilter, LIVE_CODE, notSandbox, REAL_CODE } from "./scope";
 import { isExpired } from "./expiry";
 import { cleanCode, shortCode } from "./codes";
 import { BRICKS_VISIBLE } from "./bricks/visible";
@@ -224,6 +224,7 @@ export async function listCompanies() {
      FROM companies c
      LEFT JOIN activity_codes ac ON ac.company_id = c.id AND ${LIVE_CODE}
      WHERE NOT EXISTS (SELECT 1 FROM company_archive ca WHERE ca.company_id = c.id)
+       AND ${notSandbox("c.id")}
      GROUP BY c.id
      ORDER BY c.name`
   );
@@ -239,7 +240,8 @@ export async function getLegalTexts() {
 }
 
 export async function listAuditLog(user: AdminUser, limit = 50) {
-  const clause = user.role === "empresa" ? "WHERE company_id = ?" : "";
+  // El superadmin no ve en su historial ni en la campana lo que pasa en el modo demo.
+  const clause = user.role === "empresa" ? "WHERE company_id = ?" : `WHERE ${notSandbox("audit_log.company_id")}`;
   const args = user.role === "empresa" ? [user.company_id!] : [];
   return all<{ id: number; text: string; created_at: string }>(
     `SELECT id, text, created_at FROM audit_log ${clause} ORDER BY created_at DESC LIMIT ?`,
@@ -382,7 +384,7 @@ export async function listCompanyAssignments(companyId: number): Promise<Assignm
 export async function listRunningAssignments(): Promise<Assignment[]> {
   const rows = await all<AssignmentRow>(
     `${ASSIGNMENT_SELECT}
-     WHERE ${LIVE_CODE}
+     WHERE ${REAL_CODE}
      GROUP BY ac.id
      ORDER BY c.name COLLATE NOCASE, ac.created_at DESC`
   );

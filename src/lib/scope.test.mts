@@ -2,8 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { canEditGame, companyFilter, visibleGamesFilter } from "./scope.ts";
 
-test("superadmin no recibe filtro: ve todas las empresas", () => {
+test("superadmin ve todas las empresas menos la del modo demo", () => {
   const scope = companyFilter("super", null);
+  assert.match(scope.clause, /sandbox_company xs WHERE xs\.company_id = ac\.company_id/);
+  assert.deepEqual(scope.args, []);
+});
+
+test("superadmin con includeSandbox no recibe filtro (abrir una partida del modo demo)", () => {
+  const scope = companyFilter("super", null, "m.company_id", { includeSandbox: true });
   assert.equal(scope.clause, "");
   assert.deepEqual(scope.args, []);
 });
@@ -16,7 +22,7 @@ test("admin de empresa queda restringido a su company_id", () => {
 
 test("superadmin ignora un company_id presente (no debería filtrar aunque lo tenga)", () => {
   const scope = companyFilter("super", 7);
-  assert.equal(scope.clause, "");
+  assert.doesNotMatch(scope.clause, /= \?/);
   assert.deepEqual(scope.args, []);
 });
 

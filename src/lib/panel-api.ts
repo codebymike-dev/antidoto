@@ -1,7 +1,7 @@
 import "server-only";
 import { all, one, run } from "./db";
 import { verifyPass } from "./panel-pass";
-import { LIVE_CODE } from "./scope";
+import { notSandbox, REAL_CODE } from "./scope";
 
 // API para el panel de Antídoto (antidoto-web): solo de servidor a servidor, con un pase firmado
 // en Authorization. No usa la sesión del portal ni acepta llamadas del navegador.
@@ -25,7 +25,7 @@ export async function weeklyParticipants(): Promise<number[]> {
   const rows = await all<{ hace: number; n: number }>(
     `SELECT CAST((julianday('now') - julianday(p.started_at)) / 7 AS INTEGER) AS hace, COUNT(*) AS n
      FROM participations p JOIN activity_codes ac ON ac.id = p.activity_code_id
-     WHERE p.started_at >= datetime('now', ?) AND ${LIVE_CODE}
+     WHERE p.started_at >= datetime('now', ?) AND ${REAL_CODE}
      GROUP BY hace`,
     [`-${WEEKS * 7} days`]
   );
@@ -55,6 +55,7 @@ export async function listPanelCompanies(): Promise<PanelCompany[]> {
      LEFT JOIN activity_codes ac ON ac.company_id = c.id
        AND NOT EXISTS (SELECT 1 FROM activity_code_archive xa WHERE xa.activity_code_id = ac.id)
      LEFT JOIN participations p ON p.activity_code_id = ac.id
+     WHERE ${notSandbox("c.id")}
      GROUP BY c.id
      ORDER BY c.name COLLATE NOCASE`
   );

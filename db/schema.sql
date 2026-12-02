@@ -546,3 +546,43 @@ CREATE TABLE IF NOT EXISTS brick_session_expo (
   session_id   INTEGER PRIMARY KEY REFERENCES brick_sessions(id) ON DELETE CASCADE,
   expo_seconds INTEGER NOT NULL CHECK (expo_seconds BETWEEN 15 AND 900)
 );
+
+-- --- Modo demo (sandbox del superadmin) ------------------------------------------------
+-- Todo lo del modo demo vive en una empresa de prueba marcada aquí. Esa empresa no sale en
+-- Inicio, Empresas, la biblioteca, los juegos ni la API del panel, pero sus códigos y partidas
+-- funcionan igual que los reales. Vaciar el modo demo borra sus códigos y partidas.
+CREATE TABLE IF NOT EXISTS sandbox_company (
+  company_id INTEGER PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Una partida en vivo con público simulado. Los bots son filas de live_players con id que
+-- empieza por "sim" (la cookie de un jugador real nunca lo acepta). Quién entra, qué responde
+-- y cuándo sale de la semilla: no se guarda nada por bot.
+CREATE TABLE IF NOT EXISTS sandbox_live_sims (
+  match_id   INTEGER PRIMARY KEY REFERENCES live_matches(id) ON DELETE CASCADE,
+  bots       INTEGER NOT NULL CHECK (bots BETWEEN 1 AND 100),
+  crowd      TEXT NOT NULL CHECK (crowd IN ('atento', 'mixto', 'disperso')),
+  arrival    TEXT NOT NULL CHECK (arrival IN ('golpe', 'goteo')),
+  seed       INTEGER NOT NULL,
+  -- Epoch en ms: desde aquí cuentan las llegadas.
+  started_ms INTEGER NOT NULL,
+  -- Al sumar gente: los bots desde grow_from llegan contando desde grow_ms.
+  grow_from  INTEGER,
+  grow_ms    INTEGER,
+  -- No nulo = bots en pausa desde entonces; al reanudar se corren los relojes.
+  paused_ms  INTEGER
+);
+
+-- Una actividad de escenas con participantes simulados que avanzan en duration_ms
+-- (0 = todo de una vez, con entradas repartidas en los últimos 7 días).
+CREATE TABLE IF NOT EXISTS sandbox_activity_sims (
+  activity_code_id INTEGER PRIMARY KEY REFERENCES activity_codes(id) ON DELETE CASCADE,
+  people           INTEGER NOT NULL CHECK (people BETWEEN 1 AND 300),
+  crowd            TEXT NOT NULL CHECK (crowd IN ('atento', 'mixto', 'disperso')),
+  seed             INTEGER NOT NULL,
+  started_ms       INTEGER NOT NULL,
+  duration_ms      INTEGER NOT NULL CHECK (duration_ms >= 0),
+  paused_ms        INTEGER,
+  done             INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1))
+);

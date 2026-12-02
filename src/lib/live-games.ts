@@ -1,7 +1,7 @@
 import "server-only";
 import { all, one } from "./db";
 import type { AdminUser } from "./auth";
-import { canEditGame, visibleGamesFilter } from "./scope";
+import { canEditGame, notSandbox, visibleGamesFilter } from "./scope";
 import type { DraftQuestion, GameDraft } from "./live-validation";
 import type { LiveQuestionType } from "./types";
 
@@ -17,6 +17,9 @@ export interface GameRow {
   matches: number;
 }
 
+// Las partidas del modo demo no cuentan: probar un juego no lo deja en solo lectura.
+const REAL_MATCH = notSandbox("m.company_id");
+
 function scope(user: AdminUser) {
   return visibleGamesFilter(user.role, user.company_id);
 }
@@ -26,7 +29,7 @@ export async function listGames(user: AdminUser, archived: boolean, search = "")
   return all<GameRow>(
     `SELECT g.id, g.title, g.description, g.company_id, c.name AS company_name, g.archived_at, g.updated_at,
             (SELECT COUNT(*) FROM live_questions q WHERE q.game_id = g.id) AS questions,
-            (SELECT COUNT(*) FROM live_matches m WHERE m.game_id = g.id) AS matches
+            (SELECT COUNT(*) FROM live_matches m WHERE m.game_id = g.id AND ${REAL_MATCH}) AS matches
      FROM live_games g
      LEFT JOIN companies c ON c.id = g.company_id
      WHERE g.archived_at IS ${archived ? "NOT NULL" : "NULL"}
@@ -42,7 +45,7 @@ export async function getGame(id: number, user: AdminUser) {
   const { clause, args } = scope(user);
   const game = await one<Omit<GameRow, "questions">>(
     `SELECT g.id, g.title, g.description, g.company_id, c.name AS company_name, g.archived_at, g.updated_at,
-            (SELECT COUNT(*) FROM live_matches m WHERE m.game_id = g.id) AS matches
+            (SELECT COUNT(*) FROM live_matches m WHERE m.game_id = g.id AND ${REAL_MATCH}) AS matches
      FROM live_games g
      LEFT JOIN companies c ON c.id = g.company_id
      WHERE g.id = ? ${clause}`,

@@ -1,6 +1,7 @@
 import "server-only";
 import { all, one } from "./db";
 import { logoUrl } from "./logo-file";
+import { notSandbox } from "./scope";
 import type { PublicBrand } from "./brand-palette";
 
 // Lectura de la marca de cada empresa (tabla company_branding). La escritura vive en
@@ -62,6 +63,7 @@ export async function listCompaniesWithBrand(archived = false): Promise<CompanyL
        AND NOT EXISTS (SELECT 1 FROM activity_code_archive xa WHERE xa.activity_code_id = ac.id)
      LEFT JOIN participations p ON p.activity_code_id = ac.id
      WHERE ${archived ? "" : "NOT "}EXISTS (SELECT 1 FROM company_archive ca WHERE ca.company_id = c.id)
+       AND ${notSandbox("c.id")}
      GROUP BY c.id
      ORDER BY c.name COLLATE NOCASE`
   );
