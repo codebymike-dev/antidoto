@@ -250,7 +250,14 @@ export default function ChallengeLayer({ engine, snap, challenge, session, intro
 
       {play && !introOpen && (
         <p className={styles.saveState} aria-live="polite" data-builder-ui>
-          {clockNotice ?? (!online ? "Sin conexión: guardaremos al volver la señal" : save === "saving" ? "Guardando…" : save === "saved" ? "Guardado" : save === "error" ? "No se pudo guardar" : "")}
+          {!online ? "Sin conexión: guardaremos al volver la señal" : save === "saving" ? "Guardando…" : save === "saved" ? "Guardado" : save === "error" ? "No se pudo guardar" : ""}
+        </p>
+      )}
+
+      {/* Aparte del estado de guardado: es largo y la esquina la ocupan el reloj y "Entregar". */}
+      {play && !introOpen && clockNotice && (
+        <p className={styles.notice} role="status" data-builder-ui>
+          {clockNotice}
         </p>
       )}
 

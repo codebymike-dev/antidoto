@@ -58,7 +58,7 @@ export default async function ReporteEquiposPage({ params }: { params: Promise<{
       kind="Reporte de construcción en equipo"
       kicker="CONSTRUCCIÓN EN EQUIPO"
       title={mode.title}
-      subtitle={`${formatDateTime(session.createdAt)} · PIN ${session.pin} · ${STATUS[session.status] ?? session.status}`}
+      subtitle={`${formatDateTime(session.createdAt)} · PIN ${session.pin.slice(0, 3)} ${session.pin.slice(3)} · ${STATUS[session.status] ?? session.status}`}
       backHref={`/admin/biblioteca/equipos/${mode.key}`}
     >
       <ReportStats

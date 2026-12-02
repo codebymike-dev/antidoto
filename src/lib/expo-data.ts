@@ -133,7 +133,7 @@ export async function teamExpo(sessionId: number, user: AdminUser): Promise<(Exp
   const shown = visible.filter((t) => withPhoto.has(t.id));
   return {
     heading: getTeamMode(s.mode)?.title ?? "Construcción en equipo",
-    subheading: `${company ? `${company.name} · ` : ""}PIN ${s.pin}`,
+    subheading: `${company ? `${company.name} · ` : ""}PIN ${s.pin.slice(0, 3)} ${s.pin.slice(3)}`,
     works: shown.map((t) => {
       const arg = args.find((a) => Number(a.team_id) === t.id);
       return {

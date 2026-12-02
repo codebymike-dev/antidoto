@@ -105,6 +105,43 @@
   pointer-events: none;
 }
 
+/* Aviso de que el administrador cambió el tiempo: debajo del reloj, encima de la guía. */
+.notice {
+  composes: tokens from "../tokens.module.css";
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  z-index: 3;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r-l);
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: var(--float);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: noticeIn 320ms var(--ease-out) backwards;
+  pointer-events: none;
+}
+
+@keyframes noticeIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    animation: none;
+  }
+}
+
 /* ---- Ventanas ---- */
 
 .backdrop {

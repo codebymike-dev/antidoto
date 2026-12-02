@@ -183,7 +183,7 @@ export async function worksRegistry(user: AdminUser, filter: RegistryFilter): Pr
     if (bricks === 0) continue;
     const act = activityOf(cid, t.empresa, `s:${sid}`, () => ({
       key: `s:${sid}`,
-      title: `${getTeamMode(t.mode)?.title ?? "Construcción en equipo"} · PIN ${t.pin}`,
+      title: `${getTeamMode(t.mode)?.title ?? "Construcción en equipo"} · PIN ${t.pin.slice(0, 3)} ${t.pin.slice(3)}`,
       kind: "equipo",
       expoHref: `/admin/equipos/${sid}/exponer`,
       resultsHref: `/admin/reporte/equipos/${sid}`,

@@ -164,7 +164,12 @@
   overflow: hidden;
 }
 
-.stage[data-scroll] {
+.scroller {
+  height: 100%;
+  overflow: hidden;
+}
+
+.scroller[data-scroll] {
   overflow-y: auto;
 }
 
@@ -181,7 +186,7 @@
   align-content: center;
 }
 
-.stage[data-scroll] .grid {
+.scroller[data-scroll] .grid {
   height: auto;
   align-content: start;
 }
@@ -364,10 +369,11 @@
   container-type: size;
 }
 
-/* 4:3 como la foto, lo más grande que quepa: así la escala del vuelo es uniforme. */
+/* Con la forma de las tarjetas (la de las fotos), lo más grande que quepa: así la escala del
+   vuelo es uniforme. */
 .spotFrame {
-  width: min(100cqw, calc(100cqh * 4 / 3));
-  aspect-ratio: 4 / 3;
+  width: min(100cqw, calc(100cqh * var(--photo-ar, 4 / 3)));
+  aspect-ratio: var(--photo-ar, 4 / 3);
   border-radius: var(--r-l);
   overflow: hidden;
   background: #e6ebee;

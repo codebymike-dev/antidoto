@@ -298,6 +298,8 @@ export default function HostScreen({ initial, joinHost, joinUrl }: Props) {
   // Recorrido del cierre: un equipo cada TOUR_MS. Se salta las obras que su equipo no quiso mostrar.
   const shown = snap.teams.filter((t) => !snap.gallery.hidden.includes(t.id));
   const teamCount = shown.length;
+  // Los que sí salen en la exposición: con piezas y sin pedir privacidad.
+  const exposable = shown.filter((t) => (live.get(t.id)?.count ?? t.bricks.length) > 0).length;
   useEffect(() => {
     if (!tour.on || teamCount === 0) return;
     const t = shown[tour.index % teamCount];
@@ -638,11 +640,11 @@ export default function HostScreen({ initial, joinHost, joinUrl }: Props) {
               Reporte ›
             </Link>
           </div>
-          {teamCount > 0 && (
+          {exposable > 0 && (
             <p className={styles.notice}>
               {gallery.argued.length === 0
                 ? "Cada equipo puede escribir desde el celular la argumentación de su obra para exponerla."
-                : `${gallery.argued.length} de ${teamCount} ${teamCount === 1 ? "equipo escribió" : "equipos escribieron"} su argumentación.`}
+                : `${gallery.argued.length} de ${exposable} ${exposable === 1 ? "equipo escribió" : "equipos escribieron"} su argumentación.`}
             </p>
           )}
           <span className={styles.meter} title="Estimado: cada publicación por cada pantalla que la recibe">

@@ -25,8 +25,10 @@ interface Props {
 
 const GAP = 16;
 const MIN_TILE = 180;
-/** Alto / ancho de cada tarjeta: la foto de la obra es 4:3. */
+/** Alto / ancho de cada tarjeta antes de medir las fotos (4:3 apaisada). */
 const ASPECT = 0.75;
+/** Las fotos salen con la forma de la pantalla de quien construyó (verticales en el celular). */
+const clampAspect = (a: number) => Math.min(1.6, Math.max(0.5, a));
 const STEP = 15;
 /** Lo que se queda el aviso de "¡Tiempo!" antes de volver a la cuadrícula. */
 const TIME_UP_MS = 2600;
@@ -49,6 +51,7 @@ export default function ExpoStage({ expo, target, storageKey, notice }: Props) {
   const [pausedLeft, setPausedLeft] = useState<number | null>(null);
   const [now, setNow] = useState(0);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [aspect, setAspect] = useState(ASPECT);
 
   const gridRef = useRef<HTMLDivElement>(null);
   const frames = useRef(new Map<string, HTMLElement>());
@@ -58,6 +61,7 @@ export default function ExpoStage({ expo, target, storageKey, notice }: Props) {
   const pauseBtn = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const closing = useRef(false);
+  const refocus = useRef(false);
 
   const storage = `antidoto-expo:${storageKey}`;
 
@@ -97,7 +101,24 @@ export default function ExpoStage({ expo, target, storageKey, notice }: Props) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const fit = size ? fitGrid(works.length, size.w, size.h, { aspect: ASPECT, gap: GAP, minTile: MIN_TILE }) : null;
+  const fit = size
+    ? fitGrid(works.length, size.w, size.h, {
+        aspect,
+        gap: GAP,
+        minTile: MIN_TILE,
+      })
+    : null;
+
+  // Tarjetas y destacado toman la forma más común de las fotos: así no quedan franjas vacías y el
+  // vuelo de la tarjeta al centro sigue siendo una escala uniforme.
+  const ratios = useRef(new Map<string, number>());
+  const noteRatio = useCallback((id: string, img: HTMLImageElement | null) => {
+    if (!img?.naturalWidth) return;
+    ratios.current.set(id, img.naturalHeight / img.naturalWidth);
+    const all = [...ratios.current.values()].sort((a, b) => a - b);
+    const median = clampAspect(all[Math.floor(all.length / 2)]);
+    setAspect((prev) => (Math.abs(prev - median) > 0.02 ? median : prev));
+  }, []);
 
   // El tiempo de exposición se guarda solo, un momento después del último cambio.
   const firstSeconds = useRef(seconds);
@@ -124,7 +145,7 @@ export default function ExpoStage({ expo, target, storageKey, notice }: Props) {
     return () => clearInterval(id);
   }, [running]);
 
-  const remaining = active === null ? 0 : pausedLeft ?? Math.max(0, endsAt - now);
+  const remaining = active === null ? 0 : (pausedLeft ?? Math.max(0, endsAt - now));
   const warn = active !== null && phase === "talk" && remaining > 0 && remaining <= WARN_MS;
   const timeUp = active !== null && phase === "talk" && pausedLeft === null && now > 0 && remaining <= 0;
 
@@ -173,10 +194,21 @@ export default function ExpoStage({ expo, target, storageKey, notice }: Props) {
       if (frame && tile && !reducedMotion()) {
         const from = frame.getBoundingClientRect();
         const to = tile.getBoundingClientRect();
-        spotPanel.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
-        spotBackdrop.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: EASE, fill: "forwards" });
+        spotPanel.current?.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 200,
+          fill: "forwards",
+        });
+        spotBackdrop.current?.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 420,
+          easing: EASE,
+          fill: "forwards",
+        });
         await frame
-          .animate([{ transform: "none" }, { transform: flip(from, to) }], { duration: 420, easing: EASE, fill: "forwards" })
+          .animate([{ transform: "none" }, { transform: flip(from, to) }], {
+            duration: 420,
+            easing: EASE,
+            fill: "forwards",
+          })
           .finished.catch(() => undefined);
       }
       markDone(id);
@@ -185,10 +217,17 @@ export default function ExpoStage({ expo, target, storageKey, notice }: Props) {
       setPausedLeft(null);
       closing.current = false;
       if (then) then();
-      else opener.current?.focus();
+      else refocus.current = true;
     },
     [active, markDone],
   );
+
+  // La tarjeta sigue deshabilitada hasta que se pinta la cuadrícula: el foco vuelve a ella después.
+  useEffect(() => {
+    if (active !== null || !refocus.current) return;
+    refocus.current = false;
+    opener.current?.focus();
+  }, [active]);
 
   const next = useCallback(() => {
     if (active === null) return;
@@ -218,9 +257,21 @@ export default function ExpoStage({ expo, target, storageKey, notice }: Props) {
     if (!frame || !tile || reducedMotion()) return;
     const to = frame.getBoundingClientRect();
     const from = tile.getBoundingClientRect();
-    frame.animate([{ transform: flip(to, from) }, { transform: "none" }], { duration: 560, easing: EASE });
-    spotBackdrop.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: EASE });
-    spotPanel.current?.animate([{ opacity: 0, transform: "translateX(24px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 160, easing: EASE, fill: "backwards" });
+    frame.animate([{ transform: flip(to, from) }, { transform: "none" }], {
+      duration: 560,
+      easing: EASE,
+    });
+    spotBackdrop.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 360,
+      easing: EASE,
+    });
+    spotPanel.current?.animate(
+      [
+        { opacity: 0, transform: "translateX(24px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 420, delay: 160, easing: EASE, fill: "backwards" },
+    );
   }, [active]);
 
   const togglePause = useCallback(() => {
@@ -301,13 +352,25 @@ export default function ExpoStage({ expo, target, storageKey, notice }: Props) {
         <div className={styles.controls}>
           <div className={styles.timeSetting} role="group" aria-label="Tiempo para exponer cada obra">
             <span className={styles.timeLabel}>Tiempo por obra</span>
-            <button type="button" className={styles.stepBtn} onClick={() => setSeconds((s) => clampExpo(s - STEP))} disabled={seconds <= EXPO_TIME.min} aria-label={`Quitar ${STEP} segundos`}>
+            <button
+              type="button"
+              className={styles.stepBtn}
+              onClick={() => setSeconds((s) => clampExpo(s - STEP))}
+              disabled={seconds <= EXPO_TIME.min}
+              aria-label={`Quitar ${STEP} segundos`}
+            >
               −
             </button>
             <output className={styles.timeValue} aria-live="polite">
               {durationLabel(seconds)}
             </output>
-            <button type="button" className={styles.stepBtn} onClick={() => setSeconds((s) => clampExpo(s + STEP))} disabled={seconds >= EXPO_TIME.max} aria-label={`Sumar ${STEP} segundos`}>
+            <button
+              type="button"
+              className={styles.stepBtn}
+              onClick={() => setSeconds((s) => clampExpo(s + STEP))}
+              disabled={seconds >= EXPO_TIME.max}
+              aria-label={`Sumar ${STEP} segundos`}
+            >
               +
             </button>
             <span className={styles.saveState} aria-live="polite">
@@ -330,62 +393,76 @@ export default function ExpoStage({ expo, target, storageKey, notice }: Props) {
         </div>
       </header>
 
-      <div ref={gridRef} className={styles.stage} data-scroll={fit?.scroll || undefined}>
-        {works.length === 0 ? (
-          <div className={styles.empty}>
-            <p className={styles.emptyTitle}>Todavía no hay obras para exponer</p>
-            <p className={styles.emptyText}>Las obras aparecen aquí cuando cada persona o equipo las entrega con su foto.</p>
-          </div>
-        ) : (
-          <ul
-            className={styles.grid}
-            data-spot={active !== null || undefined}
-            style={
-              fit
-                ? { gridTemplateColumns: `repeat(${fit.cols}, ${fit.tile}px)`, gridAutoRows: `${Math.floor(fit.tile * ASPECT)}px` }
-                : undefined
-            }
-            aria-label="Obras"
-          >
-            {works.map((w, n) => {
-              const isDone = done.includes(w.id);
-              return (
-                <li key={w.id} className={styles.cell} data-active={w.id === active || undefined}>
-                  <button
-                    type="button"
-                    className={styles.tile}
-                    onClick={() => start(w.id)}
-                    disabled={active !== null}
-                    aria-label={`Destacar la obra de ${w.author}${w.title ? `: ${w.title}` : ""}${isDone ? " (ya expuso)" : ""}`}
-                  >
-                    <span
-                      className={styles.frame}
-                      ref={(el) => {
-                        if (el) frames.current.set(w.id, el);
-                        else frames.current.delete(w.id);
-                      }}
+      <div ref={gridRef} className={styles.stage}>
+        {/* Lo que se desplaza va aparte: así la obra destacada siempre queda a la vista. */}
+        <div className={styles.scroller} data-scroll={fit?.scroll || undefined}>
+          {works.length === 0 ? (
+            <div className={styles.empty}>
+              <p className={styles.emptyTitle}>Todavía no hay obras para exponer</p>
+              <p className={styles.emptyText}>Las obras aparecen aquí cuando cada persona o equipo las entrega con su foto.</p>
+            </div>
+          ) : (
+            <ul
+              className={styles.grid}
+              data-spot={active !== null || undefined}
+              style={
+                fit
+                  ? {
+                      gridTemplateColumns: `repeat(${fit.cols}, ${fit.tile}px)`,
+                      gridAutoRows: `${Math.floor(fit.tile * aspect)}px`,
+                    }
+                  : undefined
+              }
+              aria-label="Obras"
+            >
+              {works.map((w, n) => {
+                const isDone = done.includes(w.id);
+                return (
+                  <li key={w.id} className={styles.cell} data-active={w.id === active || undefined}>
+                    <button
+                      type="button"
+                      className={styles.tile}
+                      onClick={() => start(w.id)}
+                      disabled={active !== null}
+                      aria-label={`Destacar la obra de ${w.author}${w.title ? `: ${w.title}` : ""}${isDone ? " (ya expuso)" : ""}`}
                     >
-                      {/* Rutas privadas que revisan el alcance del admin: next/image no aporta aquí. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={w.src} alt="" loading={n < 24 ? "eager" : "lazy"} />
-                    </span>
-                    <span className={styles.caption}>
-                      <span className={styles.captionName}>
-                        {w.color && <i className={styles.dot} style={{ background: w.color }} aria-hidden="true" />}
-                        {w.author}
+                      <span
+                        className={styles.frame}
+                        ref={(el) => {
+                          if (el) frames.current.set(w.id, el);
+                          else frames.current.delete(w.id);
+                        }}
+                      >
+                        {/* Rutas privadas que revisan el alcance del admin: next/image no aporta aquí. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={w.src}
+                          alt=""
+                          loading={n < 24 ? "eager" : "lazy"}
+                          ref={(img) => {
+                            if (img?.complete) noteRatio(w.id, img);
+                          }}
+                          onLoad={(e) => noteRatio(w.id, e.currentTarget)}
+                        />
                       </span>
-                      {w.title && <span className={styles.captionTitle}>{w.title}</span>}
-                    </span>
-                    {isDone && <span className={styles.doneBadge}>Expuso</span>}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                      <span className={styles.caption}>
+                        <span className={styles.captionName}>
+                          {w.color && <i className={styles.dot} style={{ background: w.color }} aria-hidden="true" />}
+                          {w.author}
+                        </span>
+                        {w.title && <span className={styles.captionTitle}>{w.title}</span>}
+                      </span>
+                      {isDone && <span className={styles.doneBadge}>Expuso</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
 
         {current && (
-          <div className={styles.spot} role="dialog" aria-modal="true" aria-labelledby="expo-author" data-phase={phase}>
+          <div className={styles.spot} style={{ "--photo-ar": 1 / aspect } as React.CSSProperties} role="dialog" aria-modal="true" aria-labelledby="expo-author" data-phase={phase}>
             <div ref={spotBackdrop} className={styles.spotBackdrop} aria-hidden="true" />
             <div className={styles.spotPhoto}>
               <div ref={spotFrame} className={styles.spotFrame}>
@@ -420,7 +497,11 @@ export default function ExpoStage({ expo, target, storageKey, notice }: Props) {
                   </p>
                 )}
                 <span className={styles.bar} aria-hidden="true">
-                  <span style={{ transform: `scaleX(${phase === "up" ? 0 : progress})` }} />
+                  <span
+                    style={{
+                      transform: `scaleX(${phase === "up" ? 0 : progress})`,
+                    }}
+                  />
                 </span>
               </div>
 

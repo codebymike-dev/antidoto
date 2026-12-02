@@ -2,11 +2,34 @@
 
 ## Construcción 3D: argumentación, tiempos y exposición (fase 9)
 
-Hecha en local el 2026-11-26 (ver la fase 9 de `docs/plan-construccion-3d.md`). Falta:
+Hecha en local el 2026-11-26 (ver la fase 9 de `docs/plan-construccion-3d.md`).
+
+Auditada de punta a punta el 2026-12-02 con base local, el interruptor encendido solo durante la
+prueba y Chromium automatizado (celular de 390 px, proyector de 1920, 1280 y 1024 px): asignar con
+tiempos, entrar, construir, reloj al recargar, tiempo agotado, entrega con argumentación, cambio y
+retiro del reloj en plena actividad, resultados, registro, CSV, sala en equipo con 4 jugadores,
+argumentación del equipo, reporte y exposición con 3 y con 24 obras. Se arreglaron:
+
+- El borrador se perdía si la persona salía antes de 2,5 s desde la última pieza: ahora se guarda
+  también al ocultar la pestaña, al salir y al volver la señal (el aviso lo prometía y no pasaba).
+- El aviso de "tu administrador cambió el tiempo" quedaba tapado por el reloj en el celular: ahora
+  es un aviso propio debajo.
+- En equipo, recargar después del tiempo devolvía al PIN y se perdía la argumentación: el cierre
+  sigue disponible 3 horas (salvo que llegue con otro PIN).
+- Exposición: las tarjetas y el destacado toman la forma de las fotos (las del celular son
+  verticales y quedaban con franjas); con la cuadrícula desplazada la obra destacada salía fuera
+  de la pantalla; el foco no volvía a la tarjeta al terminar con Esc.
+- El proyector contaba en "X de N escribieron" a los equipos sin piezas; el PIN sale con espacio.
+
+Falta:
 
 - Correr `npm run db:migrate` en producción antes de desplegar (cuatro tablas nuevas).
-- Probarla de punta a punta con `BRICKS_VISIBLE = true`: entregar con argumentación, cambiar el
-  tiempo de un código en plena actividad y exponer en un proyector real.
+- Probar en celulares reales y en un proyector real (la auditoría no mide gestos táctiles reales,
+  fluidez con GPU ni el sonido).
+- Menores vistos y no tocados: en la tabla de grupos el "Promedio" sale 0 cuando nadie tiene
+  puntaje (pasa en todas las actividades, también en los retos de construcción, que no puntúan); con
+  24 obras a 1280 px o menos la cuadrícula se desplaza en vez de caber entera (a 1920 caben); en el
+  celular el encabezado del constructor corta "BRICKS SERIOUS PLAY" a la mitad.
 - Decidir si el admin de empresa también puede cambiar el tiempo para construir (hoy solo el
   superadmin, como el resto de las opciones del código; el tiempo de exposición sí lo ajusta
   cualquiera desde el proyector).
