@@ -1,0 +1,1234 @@
+/* Menú lateral del portal (rediseño del 2026-12-02): panel oscuro flotante con buscador,
+   acción principal, tiquete de la sala en vivo, menú, empresas fijadas y cuenta. Contraído
+   queda en una columna de íconos; por debajo de 860 px es un cajón y abajo aparece una barra. */
+
+.nav {
+  --ink: #0f181d;
+  --raise: rgba(255, 255, 255, 0.04);
+  --line: rgba(255, 255, 255, 0.09);
+  --text: #e8f4f8;
+  --soft: #a9c0c9;
+  --mute: #93aab4;
+  --label: #7c93a0;
+  position: sticky;
+  top: 12px;
+  align-self: flex-start;
+  box-sizing: border-box;
+  width: 280px;
+  height: calc(100dvh - 24px);
+  margin: 12px 0 12px 12px;
+  flex-shrink: 0;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--text);
+  padding: 16px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 30;
+  transition: width 0.22s ease, padding 0.22s ease;
+}
+
+.rail {
+  width: 76px;
+  padding: 14px 0;
+  align-items: center;
+  gap: 10px;
+}
+
+/* --- Cabecera ------------------------------------------------------------------ */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+}
+
+.logo {
+  height: 26px;
+  width: auto;
+  margin-left: 6px;
+}
+
+.monogram {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #3bc8f3, #1c99ca);
+  color: #06222e;
+  font-family: "Cal Sans", sans-serif;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+}
+
+.iconBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.iconBtn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* --- Empresa (admin de empresa) ------------------------------------------------- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 4px;
+  min-width: 0;
+}
+
+.brandMark {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  font-family: "Cal Sans", sans-serif;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.brandMark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+  padding: 4px;
+  box-sizing: border-box;
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brandName {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brandWith {
+  font-size: 12px;
+  color: var(--mute);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.brandWith img {
+  height: 11px;
+  width: auto;
+}
+
+/* --- Buscador ------------------------------------------------------------------- */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 10px 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--raise);
+  color: var(--mute);
+  font-size: 13.5px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.search:hover {
+  border-color: rgba(59, 200, 243, 0.4);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.search > span:first-of-type {
+  flex: 1;
+}
+
+.kbds {
+  display: flex;
+  gap: 3px;
+}
+
+.kbd {
+  font: 600 11px "Poppins", sans-serif;
+  color: var(--soft);
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+
+.square {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--raise);
+  color: var(--soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+}
+
+/* --- Acción principal ------------------------------------------------------------ */
+.create {
+  position: relative;
+  display: flex;
+  gap: 2px;
+}
+
+.createMain {
+  flex: 1;
+  height: 44px;
+  border-radius: 12px 4px 4px 12px;
+  background: linear-gradient(135deg, #3bc8f3, #1c99ca);
+  color: #06222e;
+  font-weight: 600;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  transition: filter 0.15s;
+}
+
+.createMain:hover,
+.createMore:hover {
+  filter: brightness(1.08);
+}
+
+.createMore {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 4px 12px 12px 4px;
+  background: #1c99ca;
+  color: #06222e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.createSolo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: none;
+  background: #1c99ca;
+  color: #06222e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* --- Menús emergentes (crear, cuenta) -------------------------------------------- */
+.pop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: #fff;
+  color: #0f181d;
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: 0 18px 40px rgba(6, 20, 28, 0.35);
+  display: flex;
+  flex-direction: column;
+  animation: popIn 0.14s ease-out;
+}
+
+.popDown {
+  top: 50px;
+}
+
+.popUp {
+  bottom: calc(100% + 8px);
+}
+
+.railPop {
+  left: calc(100% + 14px);
+  right: auto;
+  width: 260px;
+  top: 0;
+}
+
+.railPopUp {
+  left: calc(100% + 14px);
+  right: auto;
+  width: 240px;
+  bottom: 0;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.popItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: none;
+  background: none;
+  border-radius: 9px;
+  font-size: 13.5px;
+  color: #0f181d;
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+}
+
+.popItem:hover,
+.popItem:focus-visible {
+  background: #eaf7fd;
+}
+
+.popItem svg {
+  color: #0c5c7d;
+  flex: none;
+}
+
+.popIcon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  background: #e4f6fd;
+  color: #0c5c7d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.popText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.popText b {
+  font-weight: 600;
+}
+
+.popText span {
+  font-size: 12px;
+  color: #4c6570;
+}
+
+.popSep {
+  height: 1px;
+  background: #e6eef1;
+  margin: 4px 6px;
+}
+
+.popDanger {
+  color: #b0352b;
+}
+
+.popDanger svg {
+  color: currentColor;
+}
+
+.popKbd {
+  margin-left: auto;
+  font: 600 11px "Poppins", sans-serif;
+  color: #4c6570;
+  background: #eef3f5;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+
+/* --- Tiquete de la sala en vivo -------------------------------------------------- */
+.ticket {
+  position: relative;
+  border-radius: 14px;
+  background: #152730;
+  flex: none;
+}
+
+.ticketTop {
+  padding: 12px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ticketRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.live {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ff8a8a;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5c5c;
+  flex: none;
+  animation: pulse 1.6s ease-out infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 92, 92, 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 9px rgba(255, 92, 92, 0);
+  }
+}
+
+.ticketMeta {
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.ticketTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.perf {
+  position: relative;
+  border-top: 2px dashed rgba(255, 255, 255, 0.12);
+  margin: 0 12px;
+}
+
+.perf::before,
+.perf::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.perf::before {
+  left: -20px;
+}
+
+.perf::after {
+  right: -20px;
+}
+
+.ticketBottom {
+  padding: 10px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.flaps {
+  display: flex;
+  gap: 3px;
+}
+
+.flap {
+  width: 22px;
+  height: 30px;
+  border-radius: 5px;
+  background: #0b1418;
+  color: #80dcff;
+  font: 400 18px/30px "Cal Sans", sans-serif;
+  text-align: center;
+  box-shadow: inset 0 -15px 0 rgba(255, 255, 255, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.flapGap {
+  margin-left: 6px;
+}
+
+.flapBig {
+  width: 30px;
+  height: 36px;
+  font-size: 20px;
+  line-height: 36px;
+  border-radius: 6px;
+  box-shadow: inset 0 -18px 0 rgba(255, 255, 255, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.players {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: #cfe3ea;
+}
+
+.ticketBtns {
+  display: flex;
+  gap: 6px;
+}
+
+.btnLight,
+.btnGhost {
+  flex: 1;
+  height: 34px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: filter 0.15s, background 0.15s;
+}
+
+.btnLight {
+  border: none;
+  background: #3bc8f3;
+  color: #06222e;
+}
+
+.btnLight:hover {
+  filter: brightness(1.08);
+}
+
+.btnGhost {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: var(--text);
+}
+
+.btnGhost:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.btnSquare {
+  flex: 0 0 38px;
+}
+
+.railLive {
+  width: 52px;
+  border-radius: 12px;
+  border: none;
+  background: #152730;
+  color: var(--text);
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  position: relative;
+}
+
+.railPin {
+  font: 400 14px/1 "Cal Sans", sans-serif;
+  color: #80dcff;
+  letter-spacing: 0.04em;
+}
+
+/* --- Zona con scroll (menú + fijadas) -------------------------------------------- */
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+.rail .scroll {
+  overflow: visible;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  gap: 10px;
+}
+
+.sep {
+  width: 32px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  flex: none;
+}
+
+/* --- Ítems del menú --------------------------------------------------------------- */
+.menu :global(.nav-pill) {
+  background: rgba(59, 200, 243, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(59, 200, 243, 0.28);
+  border-radius: 11px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 42px;
+  padding: 0 10px 0 12px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--soft);
+  text-decoration: none;
+  position: relative;
+}
+
+.item[aria-current="page"] {
+  color: #fff;
+  background: rgba(59, 200, 243, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(59, 200, 243, 0.28);
+}
+
+:global(.nav-pill-ready) .item[aria-current="page"] {
+  background: transparent;
+  box-shadow: none;
+}
+
+.item[aria-current="page"] svg {
+  color: #3bc8f3;
+}
+
+.itemLabel {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shortcut {
+  font-size: 11px;
+  color: var(--label);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.item:hover .shortcut,
+.item:focus-visible .shortcut {
+  opacity: 1;
+}
+
+.count {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #cfe3ea;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.fresh {
+  font-size: 11px;
+  font-weight: 600;
+  color: #06222e;
+  background: #80dcff;
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.redDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5c5c;
+  flex: none;
+}
+
+/* Contraído: solo el ícono, con globo al pasar el cursor. */
+.rail .menu {
+  width: 44px;
+}
+
+.rail .item {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+
+.rail .itemLabel,
+.rail .shortcut,
+.rail .count,
+.rail .fresh {
+  display: none;
+}
+
+.rail .item .redDot,
+.rail .item .freshDot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border: 2px solid var(--ink);
+  box-sizing: content-box;
+}
+
+.freshDot {
+  display: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #80dcff;
+}
+
+.rail .freshDot {
+  display: block;
+}
+
+.tip {
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--ink);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 8px;
+  padding: 6px 10px;
+  white-space: nowrap;
+  display: none;
+  gap: 8px;
+  align-items: center;
+  box-shadow: 0 8px 20px rgba(6, 20, 28, 0.3);
+  pointer-events: none;
+  z-index: 60;
+}
+
+.tip em {
+  font-style: normal;
+  color: var(--mute);
+}
+
+.rail .hasTip:hover > .tip,
+.rail .hasTip:focus-visible > .tip {
+  display: flex;
+}
+
+/* Panel flotante de Empresas en el menú contraído. */
+.flyWrap {
+  position: relative;
+}
+
+.fly {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: -8px;
+  width: 290px;
+  background: var(--ink);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 24px 50px rgba(6, 20, 28, 0.35);
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 60;
+}
+
+/* Puente invisible para que el cursor llegue al panel sin cerrarlo. */
+.fly::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 0;
+  width: 14px;
+  height: 100%;
+}
+
+.rail .flyWrap:hover .fly,
+.rail .flyWrap:focus-within .fly {
+  display: flex;
+}
+
+.rail .flyWrap:hover .tip,
+.rail .flyWrap:focus-within .tip {
+  display: none;
+}
+
+.flyHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.flyHead span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--mute);
+}
+
+.flyLabel {
+  font-size: 12px;
+  color: var(--label);
+  padding: 2px 6px;
+}
+
+.flyLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 6px;
+  border-radius: 10px;
+  color: #cfe3ea;
+  font-size: 13.5px;
+  text-decoration: none;
+}
+
+.flyLink:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.flyAccent {
+  color: #80dcff;
+  font-weight: 500;
+}
+
+/* --- Empresas fijadas -------------------------------------------------------------- */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.groupBtn {
+  border: none;
+  background: none;
+  color: var(--label);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.groupBtn:hover {
+  color: #fff;
+}
+
+.pin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  color: #dcebf0;
+  font-size: 13.5px;
+  text-decoration: none;
+  position: relative;
+}
+
+.pin:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.pin[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.mono {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.railMono {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  font-size: 12px;
+  text-decoration: none;
+  position: relative;
+}
+
+.pinBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pinName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar {
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #3bc8f3;
+}
+
+.pct {
+  font-size: 12px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.unpin {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: none;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--label);
+  padding: 4px 10px;
+  line-height: 1.4;
+}
+
+/* --- Avisos y pie ------------------------------------------------------------------- */
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 170, 90, 0.1);
+  color: #ffd3a8;
+  font-size: 12.5px;
+  text-decoration: none;
+  flex: none;
+  transition: background 0.15s;
+}
+
+.alert:hover {
+  background: rgba(255, 170, 90, 0.16);
+}
+
+.alertText {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.alertText b {
+  display: block;
+  font-weight: 600;
+  color: #ffe4ca;
+}
+
+.alertText span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.railAlert {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(255, 170, 90, 0.12);
+  color: #ffd3a8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: #ffaa5a;
+  color: #2b1600;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  box-sizing: border-box;
+}
+
+.help {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(59, 200, 243, 0.08);
+  color: #cfe3ea;
+  font-size: 12.5px;
+  text-decoration: none;
+  flex: none;
+}
+
+.help:hover {
+  background: rgba(59, 200, 243, 0.14);
+}
+
+.help svg {
+  color: #80dcff;
+  flex: none;
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  position: relative;
+  flex: none;
+}
+
+.rail .foot {
+  align-items: center;
+  width: 100%;
+  border-top: none;
+  padding-top: 0;
+  gap: 10px;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--raise);
+  position: relative;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #3bc8f3, #1c99ca);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #06222e;
+  font-size: 14px;
+  border: none;
+  cursor: default;
+}
+
+.rail .avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  cursor: pointer;
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.who b {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.who span {
+  font-size: 12px;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- Admin de empresa: avance y código ---------------------------------------------- */
+.progress {
+  border-radius: 14px;
+  background: #152730;
+  padding: 14px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-decoration: none;
+  flex: none;
+}
+
+.progressText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.progressText b {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.progressText span {
+  font-size: 12px;
+  color: var(--soft);
+  line-height: 1.35;
+}
+
+.progressText .closing {
+  color: #ffd3a8;
+}
+
+.share {
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: none;
+}
+
+.shareLabel {
+  font-size: 12px;
+  color: var(--mute);
+}
+
+/* --- Celular -------------------------------------------------------------------------- */
+.backdrop {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .nav,
+  .rail {
+    position: fixed;
+    inset: 12px auto 12px 12px;
+    height: auto;
+    margin: 0;
+    width: min(300px, calc(100vw - 24px));
+    padding: 16px 14px 14px;
+    align-items: stretch;
+    gap: 14px;
+    z-index: 70;
+    transform: translateX(calc(-100% - 24px));
+    visibility: hidden;
+    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+  }
+
+  .open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.25s ease;
+    box-shadow: 0 0 40px rgba(15, 24, 29, 0.35);
+  }
+
+  .collapseBtn {
+    display: none;
+  }
+
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 69;
+    background: rgba(15, 24, 29, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav,
+  .rail,
+  .open {
+    transition: none;
+  }
+
+  .dot {
+    animation: none;
+  }
+
+  .pop {
+    animation: none;
+  }
+}
