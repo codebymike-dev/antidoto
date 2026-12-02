@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { listNotifications } from "@/lib/queries";
+import { getLiveSummary, getSidebarData } from "@/lib/sidebar-data";
+import { NAV_COOKIE } from "@/lib/sidebar-types";
 import AdminShell from "@/components/admin/AdminShell";
 
 export const dynamic = "force-dynamic";
@@ -15,14 +18,21 @@ export default async function PortalLayout({ children }: { children: React.React
   const user = await currentUser();
   if (!user) redirect("/admin/login");
 
-  const notifications = await listNotifications(user);
+  const [notifications, sidebar, live, jar] = await Promise.all([
+    listNotifications(user),
+    getSidebarData(user),
+    getLiveSummary(user),
+    cookies(),
+  ]);
 
   return (
     <AdminShell
-      roleTitle={user.role === "empresa" ? "Admin de empresa" : "Superadmin"}
-      roleSubtitle={user.role === "empresa" ? user.company_name ?? "" : "Acceso total"}
+      accountName={user.role === "empresa" ? user.username : "Superadmin"}
+      accountRole={user.role === "empresa" ? "Admin de empresa" : "Acceso total"}
       showDocs={user.role === "super"}
-      ownCompanyId={user.role === "empresa" ? user.company_id : null}
+      sidebar={sidebar}
+      live={live}
+      initialRail={jar.get(NAV_COOKIE)?.value === "rail"}
       notifications={notifications}
     >
       {children}

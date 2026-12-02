@@ -1,6 +1,9 @@
 // Lo que el menú lateral del portal necesita saber (rediseño del 2026-12-02). Solo tipos: los
 // importan tanto el servidor (sidebar-data.ts) como los componentes del menú.
 
+/** Cookie con el menú contraído ("rail"): la lee el layout para pintarlo bien desde el servidor. */
+export const NAV_COOKIE = "antidoto_nav";
+
 /** La sala en vivo abierta que se muestra como tiquete en el menú. */
 export interface LiveSummary {
   matchId: number;
