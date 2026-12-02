@@ -38,7 +38,7 @@ const GROUP_METRICS = `
 `;
 
 /** El estado 'vencido' se deriva de la fecha, nunca se guarda. */
-function resolveEstado(estado: string, expiresAt: string | null): Estado {
+export function resolveEstado(estado: string, expiresAt: string | null): Estado {
   if (isExpired(expiresAt)) return "vencido";
   return estado === "pausado" ? "pausado" : "activo";
 }

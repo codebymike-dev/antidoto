@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/lib/actions";
 import { colors, LOGO_SRC } from "@/lib/theme";
-import { BuildingIcon, DocIcon, GearIcon, GridIcon, HomeIcon, KeyIcon, LibraryIcon, LogoutIcon, PlayIcon } from "@/components/icons";
+import { BuildingIcon, DocIcon, FlaskIcon, GearIcon, GridIcon, HomeIcon, KeyIcon, LibraryIcon, LogoutIcon, PlayIcon } from "@/components/icons";
 import { BRICKS_VISIBLE } from "@/lib/bricks/visible";
 import NavPill from "@/components/motion/NavPill";
 import NotificationsBell from "./NotificationsBell";
@@ -31,12 +31,13 @@ export default function AdminShell({ roleTitle, roleSubtitle, showDocs, ownCompa
   const navSettingsOn = pathname.startsWith("/admin/ajustes");
   const navAccountOn = pathname.startsWith("/admin/cuenta");
   const navWorksOn = pathname.startsWith("/admin/obras");
+  const navDemoOn = pathname.startsWith("/admin/demo");
   // Los resultados de una actividad en todas las empresas se abren desde la biblioteca.
   const navLibraryOn =
     pathname.startsWith("/admin/biblioteca") || (!isEmpresa && pathname.startsWith("/admin/actividades"));
   const navCompaniesOn =
     pathname.startsWith("/admin/empresas") || pathname.startsWith("/admin/asignar") || (isEmpresa && pathname.startsWith("/admin/actividades"));
-  const navHomeOn = !navGamesOn && !navDocsOn && !navSettingsOn && !navLibraryOn && !navCompaniesOn && !navAccountOn && !navWorksOn;
+  const navHomeOn = !navGamesOn && !navDocsOn && !navSettingsOn && !navLibraryOn && !navCompaniesOn && !navAccountOn && !navWorksOn && !navDemoOn;
   const roleInitial = roleSubtitle === "Acceso total" ? "S" : roleSubtitle.charAt(0).toUpperCase();
   // En pantallas angostas el menú es un cajón (ver .admin-nav en globals.css).
   const [menuOpen, setMenuOpen] = useState(false);
@@ -192,6 +193,12 @@ export default function AdminShell({ roleTitle, roleSubtitle, showDocs, ownCompa
             <PlayIcon />
             Juegos en vivo
           </Link>
+          {!isEmpresa && (
+            <Link href="/admin/demo" className={navDemoOn ? "btn-navlink-active" : "btn-navlink"} style={navStyle(navDemoOn)}>
+              <FlaskIcon />
+              Modo demo
+            </Link>
+          )}
           {!isEmpresa && (
             <Link
               href="/admin/ajustes"

@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { getMatchForHost, hostSnapshot } from "@/lib/live-match";
 import HostScreen from "@/components/live/host/HostScreen";
+import { liveSimInfo } from "@/lib/sandbox/sandbox";
 
 export const dynamic = "force-dynamic";
 
@@ -25,12 +26,14 @@ export default async function VivoPage({ params }: { params: Promise<{ matchId: 
   if (!res.ok) notFound();
 
   const { host, origin } = await publicOrigin();
+  const sim = user.role === "super" ? await liveSimInfo(Number(matchId)) : null;
 
   return (
     <HostScreen
       initial={res.snapshot}
       joinHost={host}
       joinUrl={`${origin}/jugar?pin=${res.snapshot.pin}`}
+      sim={sim}
     />
   );
 }

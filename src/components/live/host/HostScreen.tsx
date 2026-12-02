@@ -13,6 +13,8 @@ import HostReveal from "./HostReveal";
 import HostLeaderboard from "./HostLeaderboard";
 import HostPodium from "./HostPodium";
 import KickList from "./KickList";
+import SimPanel from "./SimPanel";
+import type { Arrival, CrowdKind } from "@/lib/sandbox/crowd";
 import { useHostSound, useSoundState } from "./useHostSound";
 import { liveSound } from "../sound";
 import { brandCssVars, brandPalette } from "@/lib/brand-palette";
@@ -22,9 +24,11 @@ interface Props {
   initial: HostSnapshot;
   joinHost: string;
   joinUrl: string;
+  /** Modo demo: la partida tiene público simulado que esta pantalla pone en marcha. */
+  sim?: { bots: number; crowd: CrowdKind; arrival: Arrival } | null;
 }
 
-export default function HostScreen({ initial, joinHost, joinUrl }: Props) {
+export default function HostScreen({ initial, joinHost, joinUrl, sim = null }: Props) {
   const matchId = initial.matchId;
   const [state, setState] = useState(initial);
   // Desfase entre el reloj del servidor y el del proyector; se corrige con cada evento.
@@ -136,6 +140,7 @@ export default function HostScreen({ initial, joinHost, joinUrl }: Props) {
       }}
     >
       <GameBackdrop />
+      {sim && <SimPanel matchId={matchId} initial={sim} finished={state.status === "finished"} />}
 
       <main
         style={{

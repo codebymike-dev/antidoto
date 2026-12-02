@@ -586,3 +586,12 @@ CREATE TABLE IF NOT EXISTS sandbox_activity_sims (
   paused_ms        INTEGER,
   done             INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1))
 );
+
+-- Empresas que cada admin fija en el menú lateral (pedido del 2026-12-02). Es una comodidad
+-- de cada persona; sin filas, el menú muestra las empresas con más actividad en curso.
+CREATE TABLE IF NOT EXISTS admin_pinned_companies (
+  admin_user_id INTEGER NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+  company_id    INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (admin_user_id, company_id)
+);
