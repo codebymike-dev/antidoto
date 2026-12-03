@@ -371,7 +371,7 @@ function Menu({ data, live, pathname, rail }: { data: SidebarData; live: LiveSum
   function tipNote(n: NavEntry): string {
     if (n.key === "juegos" && live) return "1 sala abierta";
     if (data.role === "super" && n.key === "biblioteca" && data.newInLibrary > 0) return `${data.newInLibrary} nuevas`;
-    return n.letter ? `G ${n.letter.toUpperCase()}` : "";
+    return "";
   }
 
   const link = (n: NavEntry) => {
@@ -380,7 +380,6 @@ function Menu({ data, live, pathname, rail }: { data: SidebarData; live: LiveSum
       <>
         {n.icon}
         <span className={s.itemLabel}>{n.label}</span>
-        {n.letter && <span className={s.shortcut}>G {n.letter.toUpperCase()}</span>}
         {extras(n)}
         <span className={s.tip} aria-hidden>
           {n.label} {tipNote(n) && <em>{tipNote(n)}</em>}
