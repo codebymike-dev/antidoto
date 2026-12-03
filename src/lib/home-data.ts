@@ -153,14 +153,18 @@ export async function getHomeData(user: AdminUser): Promise<HomeData> {
        GROUP BY ac.id`,
       args
     ),
-    all<{ id: string; title: string; is_build: number; created_at: string }>(
-      `SELECT m.id, m.title, m.created_at,
-              EXISTS (SELECT 1 FROM mission_builds mb WHERE mb.mission_id = m.id) AS is_build
-       FROM missions m
-       WHERE m.archived_at IS NULL AND ${PLAYABLE}
-       ORDER BY m.created_at DESC
-       LIMIT 3`
-    ),
+    // Solo el superadmin ve el catálogo: hay actividades hechas a la medida de
+    // una empresa y no se le muestran a otra.
+    isSuper
+      ? all<{ id: string; title: string; is_build: number; created_at: string }>(
+          `SELECT m.id, m.title, m.created_at,
+                  EXISTS (SELECT 1 FROM mission_builds mb WHERE mb.mission_id = m.id) AS is_build
+           FROM missions m
+           WHERE m.archived_at IS NULL AND ${PLAYABLE}
+           ORDER BY m.created_at DESC
+           LIMIT 3`
+        )
+      : Promise.resolve([]),
     getLiveSummary(user),
   ]);
 

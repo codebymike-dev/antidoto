@@ -243,7 +243,7 @@ export default async function InicioPage() {
         </div>
       </div>
 
-      {data.news.length > 0 && (
+      {isSuper && data.news.length > 0 && (
         <section aria-labelledby="novedades" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div className={s.sectionHead}>
             <div>
@@ -251,7 +251,7 @@ export default async function InicioPage() {
                 Novedades del catálogo
               </h2>
               <p className={s.hint}>
-                {isSuper ? "Lo último que se sumó a la Biblioteca, listo para asignar." : "Actividades que puedes pedir a Antídoto para tu equipo."}
+                Lo último que se sumó a la Biblioteca, listo para asignar.
               </p>
             </div>
             <Link href="/admin/biblioteca" className={s.textLink}>
