@@ -8,9 +8,9 @@
 // Sin "server-only": las pruebas lo importan directo.
 
 import { chance, hash } from "./crowd.ts";
-import { applyTeamOp, parcelFor, phoneArea, phoneModel, PARCEL_W, PHONE_W, type Parcel, type TeamPlay } from "../bricks/team.ts";
-import { colorIndex } from "../bricks/palette.ts";
-import { partByKey } from "../bricks/parts.ts";
+import { applyTeamOp, parcelFor, phoneArea, phoneModel, PARCEL_W, type Parcel, type TeamPlay } from "../bricks/team.ts";
+import { BRICK_COLORS, colorIndex } from "../bricks/palette.ts";
+import { PARTS, partByKey } from "../bricks/parts.ts";
 import { stockKey, type Stock } from "../bricks/kits.ts";
 import { BrickWorld, type Brick, type Rot } from "../bricks/world.ts";
 
@@ -59,25 +59,25 @@ function wallLine(axis: "x" | "z", from: number, to: number, fixed: number, y: n
   return out;
 }
 
-/** Casa de 6x6: muros de tres hileras con puerta y ventana, losa y techo a dos aguas. */
+/** Casa de 6x6: muros de tres hileras con ventanales, losa y techo a dos aguas. */
 function house(ox: number, oz: number, wall: string, roof: string, salt: number): Draft[] {
   const out: Draft[] = [];
-  // Puerta y ventana primero: los ladrillos que caerían encima de ellas se descartan solos.
-  out.push({ part: "puerta-1x4x6", color: "Blanco", x: ox + 1, y: 0, z: oz });
+  out.push({ part: "ventana-1x4x3", color: "Transparente", x: ox + 1, y: 0, z: oz });
   out.push({ part: "ventana-1x2x3", color: "Transparente", x: ox + 2, y: 0, z: oz + 5 });
   for (let layer = 0; layer < 3; layer++) {
     const y = layer * B;
-    out.push(...wallLine("x", ox, ox + 5, oz, y, layer, wall));
-    out.push(...wallLine("x", ox, ox + 5, oz + 5, y, layer, wall));
+    // Frente: esquinas de 1x1 a lado y lado del ventanal.
+    out.push({ part: "ladrillo-1x1", color: wall, x: ox, y, z: oz }, { part: "ladrillo-1x1", color: wall, x: ox + 5, y, z: oz });
+    // Fondo: un 1x2 a cada lado de la ventana.
+    out.push({ part: "ladrillo-1x2", color: wall, x: ox, y, z: oz + 5 }, { part: "ladrillo-1x2", color: wall, x: ox + 4, y, z: oz + 5 });
     out.push(...wallLine("z", oz + 1, oz + 4, ox, y, layer, wall));
     out.push(...wallLine("z", oz + 1, oz + 4, ox + 5, y, layer, wall));
   }
-  // La puerta mide seis ladrillos de alto: sobre los muros va una hilera más en el frente.
-  for (let layer = 3; layer < 6; layer++) out.push(...wallLine("x", ox, ox + 5, oz, layer * B, layer, wall).filter((d) => d.x === ox || d.x >= ox + 5));
   out.push({ part: "placa-6x6", color: "Gris piedra claro", x: ox, y: 3 * B, z: oz });
-  out.push({ part: "inclinada-4x2", color: roof, x: ox + 1, y: 3 * B + 1, z: oz + 1 });
-  out.push({ part: "inclinada-4x2", color: roof, x: ox + 1, y: 3 * B + 1, z: oz + 3, rot: 2 });
-  if (salt % 2 === 0) out.push({ part: "ladrillo-1x1", color: "Rojo brillante", x: ox + 4, y: 3 * B + 1, z: oz + 1 });
+  // La inclinada sube hacia z = 0 sin girar: el faldón del frente va girado para subir hacia el centro.
+  out.push({ part: "inclinada-4x2", color: roof, x: ox + 1, y: 3 * B + 1, z: oz + 1, rot: 2 });
+  out.push({ part: "inclinada-4x2", color: roof, x: ox + 1, y: 3 * B + 1, z: oz + 3 });
+  if (salt % 2 === 0) out.push({ part: "ladrillo-1x1", color: "Rojo brillante", x: ox + 4, y: 3 * B + 1, z: oz + 4 });
   return out;
 }
 
@@ -165,8 +165,7 @@ function towerPlan(input: PlanInput): Draft[] {
   const lean = style === 2 ? 1 : 0;
   for (let l = 0; out.length < 27; l++, y += B) {
     const shift = lean && l % 4 === 3 ? 1 : 0;
-    out.push({ part: "ladrillo-2x2", color: l % 3 === 2 ? "Blanco" : l % 2 ? b : a, x: c + 1 + shift * (l % 8 < 4 ? 1 : -1) * 0, y, z: c + 1 + shift });
-    if (shift) out.push({ part: "ladrillo-1x1", color: a, x: c + 1, y, z: c + 1 });
+    out.push({ part: "ladrillo-2x2", color: l % 3 === 2 ? "Blanco" : l % 2 ? b : a, x: c + 1, y, z: c + 1 + shift });
   }
   out.push({ part: "ladrillo-redondo-1x1", color: "Blanco", x: c + 1, y, z: c + 1 });
   out.push({ part: "ladrillo-redondo-1x1", color: b, x: c + 1, y: y + B, z: c + 1 });
@@ -223,7 +222,7 @@ function plazaPlan(input: PlanInput): { early: Draft[]; late: Draft[] } {
   early.push(...lamp(c - 6, c));
   early.push(...lamp(c + 5, c));
   // El puente: dos pilares a lado y lado y la placa larga encima.
-  const z = 2 + (hash(seed, "bz", position) % 3);
+  const z = hash(seed, "bz", position) % 2;
   const late: Draft[] = [
     { part: "ladrillo-2x2", color: "Gris piedra oscuro", x: c - 5, y: 0, z },
     { part: "ladrillo-2x2", color: "Gris piedra oscuro", x: c - 5, y: B, z },
@@ -247,17 +246,12 @@ function phonePlan(input: PlanInput, round: 0 | 1): Draft[] {
     const r = (salt: string) => chance(seed, salt, position, round, k);
     const miss = 1 - skill;
     if (k > 0 && r("skip") < miss * 0.25) return [];
-    const draft: Draft = { part: "", color: "", x: b.x + area.x0, y: b.y, z: b.z, rot: b.rot };
-    const asPart = partNameById(b.part);
-    draft.part = asPart;
-    draft.color = r("color") < miss * 0.45 ? pick(ACCENTS, seed, "pc", position, round, k) : colorNameByIndex(b.color);
-    if (r("shift") < miss * 0.3) draft.z += 1;
-    return [draft];
+    const color = r("color") < miss * 0.45 ? pick(ACCENTS, seed, "pc", position, round, k) : colorNameByIndex(b.color);
+    const z = b.z + (r("shift") < miss * 0.3 ? 1 : 0);
+    return [{ part: partNameById(b.part), color, x: b.x + area.x0, y: b.y, z, rot: b.rot }];
   });
 }
 
-import { BRICK_COLORS } from "../bricks/palette.ts";
-import { PARTS } from "../bricks/parts.ts";
 const partNameById = (id: number) => PARTS.find((p) => p.id === id)!.key;
 const colorNameByIndex = (i: number) => BRICK_COLORS[i].name;
 
@@ -277,7 +271,10 @@ function fitToStock(d: { part: number; color: number }, left: Map<string, number
  */
 function fillFromStock(world: BrickWorld, left: Map<string, number>, area: { x0: number; x1: number; z0: number; z1: number }, seed: number, position: number, idPrefix: string, start: number, rules: Parameters<typeof applyTeamOp>[2]): Brick[] {
   const out: Brick[] = [];
-  const items = [...left].flatMap(([k, n]) => Array.from({ length: n }, () => k)).sort((a, b) => hash(seed, "fill", position, a, out.length) - hash(seed, "fill", position, b, out.length));
+  const items = [...left]
+    .flatMap(([k, n]) => Array.from({ length: n }, (_, i) => ({ k, i })))
+    .sort((a, b) => hash(seed, "fill", position, a.k, a.i) - hash(seed, "fill", position, b.k, b.i))
+    .map((e) => e.k);
   const cx = Math.floor((area.x0 + area.x1) / 2);
   const cz = Math.floor((area.z0 + area.z1) / 2);
   let n = start;
@@ -293,8 +290,7 @@ function fillFromStock(world: BrickWorld, left: Map<string, number>, area: { x0:
           if (x < area.x0 || x >= area.x1 || z < area.z0 || z >= area.z1) continue;
           for (let y = 0; y < 60 && !placed; y++) {
             const brick: Brick = { id: `${idPrefix}${n}`, part, color, x, y, z, rot: (hash(seed, "rot", n) % 2) as Rot };
-            if (world.collides(brick)) continue;
-            if (!world.isSupported(brick)) continue;
+            if (world.collides(brick) || !world.isSupported(brick)) continue;
             if (applyTeamOp(world, { t: "add", brick }, rules) === null) {
               out.push(brick);
               n++;
@@ -380,7 +376,6 @@ export function teamPlan(input: PlanInput): PlanStep[] {
     }
     case "telefono":
       for (const round of [0, 1] as const) for (const d of phonePlan(input, round)) tryAdd(d, null, round, false, phoneArea(round));
-      void PHONE_W;
       break;
   }
   if (planCache.size > 200) planCache.clear();
