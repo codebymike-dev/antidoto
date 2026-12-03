@@ -409,7 +409,9 @@ function CompaniesFly({ data }: { data: SuperSidebar }) {
       {data.pinned.map((c) => (
         <Link key={c.id} href={`/admin/empresas/${c.id}`} className={s.flyLink}>
           <Mono c={c} />
-          <span className={s.itemLabel}>{c.name}</span>
+          <span className={s.pinName} style={{ flex: 1 }}>
+            {c.name}
+          </span>
           <span className={s.pct}>{c.avance}%</span>
         </Link>
       ))}
