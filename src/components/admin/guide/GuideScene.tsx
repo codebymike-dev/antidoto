@@ -405,13 +405,13 @@ function draw(scene: SceneId, guideId: string, label?: string): ReactNode {
     case "codigo":
       return (
         <>
-          <Abs x={20} y={34} w={140} h={64} style={{ borderRadius: 10, background: "#0F181D", color: "#fff", padding: "9px 12px", boxSizing: "border-box" }}>
+          <Abs x={20} y={34} w={160} h={64} style={{ borderRadius: 10, background: "#0F181D", color: "#fff", padding: "9px 12px", boxSizing: "border-box" }}>
             <div style={{ fontSize: 9.5, color: "#80DCFF", fontWeight: 600, letterSpacing: 0.5 }}>CÓDIGO</div>
             <div className={s.cal} style={{ fontSize: 21, letterSpacing: 1.5, marginTop: 2 }}>
               K7QM2P
             </div>
           </Abs>
-          <CopyBadge x={130} y={40} />
+          <CopyBadge x={152} y={40} />
           <span className={`${s.chip} ${s.chipInk} ${s.after} ${s.transient}`} style={{ left: 96, top: 10, fontSize: 10, padding: "3px 8px" }}>
             Copiado
           </span>
@@ -426,26 +426,26 @@ function draw(scene: SceneId, guideId: string, label?: string): ReactNode {
             </div>
             <Ok size={22} className={s.late} />
           </Phone>
-          <Cursor x={140} y={50} sx={200} sy={128} />
+          <Cursor x={163} y={51} sx={200} sy={128} />
         </>
       );
 
     case "copiar":
       return (
         <>
-          <Abs x={22} y={36} w={176} h={52} style={{ borderRadius: 11, background: "#0F181D", display: "flex", alignItems: "center", padding: "0 10px", boxSizing: "border-box" }}>
+          <Abs x={22} y={36} w={200} h={52} style={{ borderRadius: 11, background: "#0F181D", display: "flex", alignItems: "center", padding: "0 10px", boxSizing: "border-box" }}>
             <Flaps text="K7QM2P" w={20} h={30} font={16} className={s.flipEarly} step={0.06} />
           </Abs>
-          <CopyBadge x={164} y={50} />
-          <Ripple x={176} y={62} />
-          <span className={`${s.chip} ${s.chipInk} ${s.after}`} style={{ left: 210, top: 50 }}>
+          <CopyBadge x={190} y={51} />
+          <Ripple x={201} y={62} />
+          <span className={`${s.chip} ${s.chipInk} ${s.after}`} style={{ left: 232, top: 51 }}>
             Copiado
           </span>
           <span className={s.abs} style={{ left: 22, top: 102, display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 600, color: "#3C5560" }}>
             <span className={s.live} style={{ width: 8, height: 8, borderRadius: "50%", background: "#1F8A4C" }} />
             Abierto · hasta el 15 dic
           </span>
-          <Cursor x={176} y={62} sx={250} sy={128} />
+          <Cursor x={201} y={62} sx={280} sy={128} />
         </>
       );
 
