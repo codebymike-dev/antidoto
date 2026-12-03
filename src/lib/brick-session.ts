@@ -346,6 +346,8 @@ export async function joinSession(input: {
   nickname: string;
   acceptedPolicy: boolean;
   currentPlayerId: string | null;
+  /** Solo el modo demo: el id de un constructor simulado ("sim..."), que ninguna cookie acepta. */
+  simPlayerId?: string;
 }): Promise<Result<{ playerId: string; sessionId: number }>> {
   const pin = input.pin.replace(/\s/g, "");
   if (!/^\d{6}$/.test(pin)) return err("El PIN tiene 6 dígitos.");
@@ -367,7 +369,7 @@ export async function joinSession(input: {
   const count = await one<{ n: number }>("SELECT COUNT(*) AS n FROM brick_players WHERE session_id = ?", [s.id]);
   if (Number(count?.n ?? 0) >= MAX_SESSION_PLAYERS) return err("La sesión está llena.", 403);
 
-  const playerId = randomBytes(16).toString("hex");
+  const playerId = input.simPlayerId ?? randomBytes(16).toString("hex");
   // Dos personas entrando a la vez pueden pedir el mismo puesto: el UNIQUE lo frena y se reintenta.
   for (let attempt = 0; attempt < 6; attempt++) {
     const teams = await all<{ id: number; position: number; members: number; slots: string | null }>(

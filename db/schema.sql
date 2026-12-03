@@ -587,6 +587,19 @@ CREATE TABLE IF NOT EXISTS sandbox_activity_sims (
   done             INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1))
 );
 
+-- Una sala de construcción en equipo (Bricks Serious Play) con constructores simulados. Son
+-- filas de brick_players con id "sim..."; qué arman y cuándo sale de la semilla. Los mueve la
+-- pantalla del proyector, como en el juego en vivo.
+CREATE TABLE IF NOT EXISTS sandbox_brick_sims (
+  session_id INTEGER PRIMARY KEY REFERENCES brick_sessions(id) ON DELETE CASCADE,
+  bots       INTEGER NOT NULL CHECK (bots BETWEEN 1 AND 100),
+  crowd      TEXT NOT NULL CHECK (crowd IN ('atento', 'mixto', 'disperso')),
+  arrival    TEXT NOT NULL CHECK (arrival IN ('golpe', 'goteo')),
+  seed       INTEGER NOT NULL,
+  started_ms INTEGER NOT NULL,
+  paused_ms  INTEGER
+);
+
 -- Empresas que cada admin fija en el menú lateral (pedido del 2026-12-02). Es una comodidad
 -- de cada persona; sin filas, el menú muestra las empresas con más actividad en curso.
 CREATE TABLE IF NOT EXISTS admin_pinned_companies (
