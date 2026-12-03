@@ -4,6 +4,7 @@ import type { CatalogAction, CatalogItem, CatalogKind } from "@/lib/library-cata
 import FlapText from "@/components/motion/FlapText";
 import CatalogCard, { ActionButton } from "./CatalogCard";
 import { Icon, KindThumb, KIND_META, hub as s } from "@/components/admin/hub";
+import GuideHelp from "@/components/admin/guide/GuideHelp";
 
 // Página de una categoría de la Biblioteca: ruta de vuelta, cabecera con el "cómo funciona",
 // filtros y tarjetas. Las tres categorías la comparten para que se lean igual.
@@ -62,6 +63,7 @@ export default function CategoryPage({
             <div style={{ display: "flex", flexDirection: "column", gap: 6, maxWidth: 620 }}>
               <h1 id="titulo" className={s.title}>
                 {meta.name}
+                <GuideHelp />
               </h1>
               <p className={s.lead} style={{ margin: 0 }}>
                 {description}

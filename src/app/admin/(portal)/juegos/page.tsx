@@ -10,6 +10,7 @@ import { card, filledButton, tabButton, tabButtonActive } from "@/lib/styles";
 import { ArrowRightIcon, CopyIcon, InboxIcon, PlayIcon, SearchIcon } from "@/components/icons";
 import DeleteGameButton from "@/components/admin/live/DeleteGameButton";
 import DealGrid from "@/components/motion/DealGrid";
+import GuideHelp from "@/components/admin/guide/GuideHelp";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,10 @@ export default async function JuegosPage({
         }}
       >
         <div>
-          <h1 style={{ ...calSans, fontSize: 28, margin: "0 0 4px 0", color: colors.ink }}>Juegos en vivo</h1>
+          <h1 style={{ ...calSans, fontSize: 28, margin: "0 0 4px 0", color: colors.ink }}>
+            Juegos en vivo
+            <GuideHelp />
+          </h1>
           <p style={{ fontSize: 14, color: colors.muted, margin: 0 }}>
             Sets de preguntas para jugar en tiempo real, con proyector y celulares.
           </p>

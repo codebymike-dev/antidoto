@@ -27,6 +27,7 @@ import { ArrowRightIcon, GearIcon, InboxIcon, UsersIcon } from "@/components/ico
 import { BRICKS_VISIBLE } from "@/lib/bricks/visible";
 import { isCompanyPinned } from "@/lib/sidebar-data";
 import PinCompanyButton from "@/components/admin/sidebar/PinCompanyButton";
+import GuideHelp from "@/components/admin/guide/GuideHelp";
 
 export const dynamic = "force-dynamic";
 
@@ -127,7 +128,10 @@ export default async function EmpresaPage({
             <BrandLogo brand={logoBrand} surface={brand?.logoUrl && brand.logoSurface === "oscuro" ? "oscuro" : "claro"} height={34} showName={false} />
           </div>
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ ...calSans, fontSize: 28, margin: 0, color: colors.ink, fontWeight: 400 }}>{company.name}</h1>
+            <h1 style={{ ...calSans, fontSize: 28, margin: 0, color: colors.ink, fontWeight: 400 }}>
+              {company.name}
+              <GuideHelp />
+            </h1>
             <p style={{ margin: "4px 0 0", fontSize: 13.5, color: colors.muted }}>
               {live.length === 0
                 ? "Todavía no tiene actividades."

@@ -25,6 +25,9 @@ export interface SidebarCompany {
   /** Fondo del cuadrito con las iniciales y el color de su texto. */
   color: string;
   ink: string;
+  /** Logo de la empresa (null = se muestran las iniciales) y el fondo para el que está pensado. */
+  logoUrl: string | null;
+  logoSurface: "claro" | "oscuro";
   /** Avance promedio de su gente en lo que tiene en curso, 0 a 100. */
   avance: number;
 }

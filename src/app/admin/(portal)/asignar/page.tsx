@@ -10,6 +10,7 @@ import { listBuildLibrary } from "@/lib/build-data";
 import { acceptsKit, getBuild, KIND_LABEL } from "@/lib/bricks/challenges";
 import { KITS, kitTotal } from "@/lib/bricks/kits";
 import { BRICKS_VISIBLE } from "@/lib/bricks/visible";
+import GuideHelp from "@/components/admin/guide/GuideHelp";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +58,10 @@ export default async function AsignarPage({ searchParams }: { searchParams: Prom
       <Link href={backHref} style={{ fontSize: 13, color: colors.accentDark, fontWeight: 600 }}>
         ‹ Volver
       </Link>
-      <h1 style={{ ...calSans, fontSize: 28, margin: "10px 0 6px", color: colors.ink }}>Asignar actividad</h1>
+      <h1 style={{ ...calSans, fontSize: 28, margin: "10px 0 6px", color: colors.ink }}>
+        Asignar actividad
+        <GuideHelp />
+      </h1>
       <p style={{ fontSize: 14, color: colors.muted, margin: "0 0 24px", lineHeight: 1.55 }}>
         Al asignarla se crea un código. Los participantes de la empresa entran con ese código y su avance aparece en la página de la empresa.
       </p>

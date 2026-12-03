@@ -7,6 +7,7 @@ import { riskTexts } from "@/lib/experiences/texts";
 import { colors, calSans } from "@/lib/theme";
 import { card, filledButton, secondaryButton } from "@/lib/styles";
 import RiskTextsEditor from "@/components/admin/RiskTextsEditor";
+import GuideHelp from "@/components/admin/guide/GuideHelp";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,10 @@ export default async function ExperienciaPage({ params }: { params: Promise<{ ke
           <span style={{ fontSize: 11.5, fontWeight: 700, color: colors.accent, letterSpacing: 1 }}>
             {def.series.toUpperCase()} · ESTACIÓN {def.station}
           </span>
-          <h1 style={{ ...calSans, fontSize: 26, margin: "4px 0 6px 0", color: colors.ink }}>{def.title}</h1>
+          <h1 style={{ ...calSans, fontSize: 26, margin: "4px 0 6px 0", color: colors.ink }}>
+            {def.title}
+            <GuideHelp />
+          </h1>
           <p style={{ fontSize: 14, color: colors.muted, margin: 0, lineHeight: 1.5 }}>{def.description}</p>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>

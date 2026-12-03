@@ -5,6 +5,7 @@ import { BRICKS_VISIBLE } from "@/lib/bricks/visible";
 import { catalogCounts, type CatalogKind } from "@/lib/library-catalog";
 import FlapText from "@/components/motion/FlapText";
 import { Icon, KindThumb, KIND_META, Perf, hub as s } from "@/components/admin/hub";
+import GuideHelp from "@/components/admin/guide/GuideHelp";
 
 // Portada de la Biblioteca (rediseño aprobado el 2026-12-02): una tarjeta grande por categoría.
 // Cada categoría tiene su propia página; aquí solo se elige por dónde entrar.
@@ -68,7 +69,10 @@ export default async function BibliotecaPage({ searchParams }: { searchParams: P
   return (
     <div className={s.page}>
       <header>
-        <h1 className={s.title}>Biblioteca</h1>
+        <h1 className={s.title}>
+          Biblioteca
+          <GuideHelp />
+        </h1>
         <p className={s.lead}>
           {isSuper
             ? `${cats.length === 3 ? "Tres" : "Dos"} formas de jugar. Entra a una categoría para ver sus actividades y asignarlas a una empresa.`

@@ -21,6 +21,7 @@ import {
   ThumbNote,
   TypeChip,
 } from "@/components/admin/LibraryCard";
+import GuideHelp from "@/components/admin/guide/GuideHelp";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +55,10 @@ export default async function ActividadPage({ params }: { params: Promise<{ key:
       >
         <div style={{ maxWidth: 640, display: "flex", flexDirection: "column", gap: 8 }}>
           <span style={tagChip}>{activity.tag}</span>
-          <h1 style={{ ...calSans, fontSize: 28, margin: 0, color: colors.ink }}>{activity.name}</h1>
+          <h1 style={{ ...calSans, fontSize: 28, margin: 0, color: colors.ink }}>
+            {activity.name}
+            <GuideHelp />
+          </h1>
           <p style={{ fontSize: 14, color: colors.muted, margin: 0, lineHeight: 1.5 }}>{activity.description}</p>
           <div style={{ ...cardStats, fontSize: 13 }}>
             <span>Escena interactiva</span>

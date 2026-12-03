@@ -7,6 +7,7 @@ import { brandPalette } from "@/lib/brand-palette";
 import { colors, calSans } from "@/lib/theme";
 import { filledButton, secondaryButton, tabButton, tabButtonActive } from "@/lib/styles";
 import BrandLogo from "@/components/BrandLogo";
+import GuideHelp from "@/components/admin/guide/GuideHelp";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,10 @@ export default async function EmpresasPage({ searchParams }: { searchParams: Pro
     <div>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 20, flexWrap: "wrap", marginBottom: 18 }}>
         <div>
-          <h1 style={{ ...calSans, fontSize: 28, margin: "0 0 4px 0", color: colors.ink }}>Empresas</h1>
+          <h1 style={{ ...calSans, fontSize: 28, margin: "0 0 4px 0", color: colors.ink }}>
+            Empresas
+            <GuideHelp />
+          </h1>
           <p style={{ fontSize: 14, color: colors.muted, margin: 0, maxWidth: 560, lineHeight: 1.5 }}>
             Entra a una empresa para asignarle actividades, ver cómo va cada una y descargar su informe.
           </p>

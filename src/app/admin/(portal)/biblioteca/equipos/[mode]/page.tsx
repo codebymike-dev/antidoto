@@ -11,6 +11,7 @@ import BuildThumb from "@/components/bricks/BuildThumb";
 import TeamLaunchForm from "@/components/admin/TeamLaunchForm";
 import { tagChip } from "@/components/admin/LibraryCard";
 import { BRICKS_VISIBLE } from "@/lib/bricks/visible";
+import GuideHelp from "@/components/admin/guide/GuideHelp";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,10 @@ export default async function ModoEquipoPage({ params }: { params: Promise<{ mod
       </Link>
       <div style={{ maxWidth: 680, display: "flex", flexDirection: "column", gap: 8, margin: "14px 0 22px" }}>
         <span style={tagChip}>{mode.tag}</span>
-        <h1 style={{ ...calSans, fontSize: 28, margin: 0, color: colors.ink }}>{mode.title}</h1>
+        <h1 style={{ ...calSans, fontSize: 28, margin: 0, color: colors.ink }}>
+          {mode.title}
+          <GuideHelp />
+        </h1>
         <p style={{ fontSize: 14, color: colors.muted, margin: 0, lineHeight: 1.5 }}>{mode.description}</p>
       </div>
 

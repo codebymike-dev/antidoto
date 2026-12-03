@@ -4,6 +4,7 @@ import type { AdminUser } from "./auth";
 import { companyFilter } from "./scope";
 import { listCompanies, listCompanyAssignments, listRunningAssignments, type Assignment } from "./queries";
 import { getCompanyBrand } from "./company-brand";
+import { logoUrl } from "./logo-file";
 import { expiryInstant } from "./expiry";
 import { readableText } from "./brand-palette";
 import { publicOrigin } from "./public-origin";
@@ -100,7 +101,9 @@ async function superSidebar(user: AdminUser): Promise<SuperSidebar> {
        LIMIT 6`,
       [user.id]
     ),
-    all<{ company_id: number; primary_color: string }>("SELECT company_id, primary_color FROM company_branding"),
+    all<{ company_id: number; primary_color: string; logo_version: string | null; logo_surface: "claro" | "oscuro" | null }>(
+      "SELECT company_id, primary_color, logo_version, logo_surface FROM company_branding"
+    ),
     one<{ n: number }>(
       `SELECT COUNT(*) AS n FROM missions m
        JOIN mission_experiences e ON e.mission_id = m.id
@@ -108,15 +111,18 @@ async function superSidebar(user: AdminUser): Promise<SuperSidebar> {
     ),
   ]);
 
-  const colors = new Map(brandRows.map((b) => [Number(b.company_id), b.primary_color]));
+  const brands = new Map(brandRows.map((b) => [Number(b.company_id), b]));
   const progress = progressByCompany(running);
   const toItem = (id: number, name: string): SidebarCompany => {
     const p = progress.get(id);
+    const b = brands.get(id);
     return {
       id,
       name,
       initials: companyInitials(name),
-      ...companyColor(id, colors.get(id) ?? null),
+      ...companyColor(id, b?.primary_color ?? null),
+      logoUrl: b?.logo_version ? logoUrl(id, b.logo_version) : null,
+      logoSurface: b?.logo_surface ?? "claro",
       avance: p && p.people > 0 ? Math.round(p.sum / p.people) : 0,
     };
   };

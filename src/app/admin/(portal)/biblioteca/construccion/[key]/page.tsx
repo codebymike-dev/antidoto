@@ -10,6 +10,7 @@ import BuildThumb from "@/components/bricks/BuildThumb";
 import BuildTextsEditor from "@/components/admin/BuildTextsEditor";
 import { cardStats, statLink, tagChip } from "@/components/admin/LibraryCard";
 import { BRICKS_VISIBLE } from "@/lib/bricks/visible";
+import GuideHelp from "@/components/admin/guide/GuideHelp";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,10 @@ export default async function RetoPage({ params }: { params: Promise<{ key: stri
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 20, flexWrap: "wrap", margin: "14px 0 22px" }}>
         <div style={{ maxWidth: 640, display: "flex", flexDirection: "column", gap: 8 }}>
           <span style={tagChip}>{def.tag}</span>
-          <h1 style={{ ...calSans, fontSize: 28, margin: 0, color: colors.ink }}>{texts.title}</h1>
+          <h1 style={{ ...calSans, fontSize: 28, margin: 0, color: colors.ink }}>
+            {texts.title}
+            <GuideHelp />
+          </h1>
           <p style={{ fontSize: 14, color: colors.muted, margin: 0, lineHeight: 1.5 }}>{def.description}</p>
           <div style={{ ...cardStats, fontSize: 13 }}>
             <span>Construcción 3D</span>

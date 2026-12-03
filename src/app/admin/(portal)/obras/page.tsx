@@ -9,6 +9,7 @@ import { formatDateTime } from "@/lib/live-report-format";
 import { BRICKS_VISIBLE } from "@/lib/bricks/visible";
 import { colors, calSans } from "@/lib/theme";
 import { card, filledButton, secondaryButton } from "@/lib/styles";
+import GuideHelp from "@/components/admin/guide/GuideHelp";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,10 @@ export default async function ObrasPage({ searchParams }: { searchParams: Promis
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
         <div style={{ maxWidth: 640 }}>
           <span style={{ fontSize: 11.5, fontWeight: 700, color: colors.accent, letterSpacing: 1 }}>CONSTRUCCIÓN 3D</span>
-          <h1 style={{ ...calSans, fontSize: 28, margin: "4px 0 6px", color: colors.ink }}>Registro de obras</h1>
+          <h1 style={{ ...calSans, fontSize: 28, margin: "4px 0 6px", color: colors.ink }}>
+            Registro de obras
+            <GuideHelp />
+          </h1>
           <p style={{ fontSize: 14, color: colors.muted, margin: 0, lineHeight: 1.55 }}>
             Cada obra que se entregó, {isSuper ? "por empresa y " : ""}por actividad, con su foto y la argumentación de quien la hizo. Las
             sesiones en equipo aparecen cuando tienen empresa.
