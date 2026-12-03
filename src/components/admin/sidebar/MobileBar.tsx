@@ -41,7 +41,7 @@ export default function MobileBar({ data, live, pathname, menuOpen, onMenu, onSh
   );
 
   const isSuper = data.role === "super";
-  const base = `/admin/empresas/${data.companyId}`;
+  const base = isSuper ? "" : `/admin/empresas/${data.companyId}`;
 
   return (
     <nav ref={box} className={m.bar} aria-label="Accesos rápidos">

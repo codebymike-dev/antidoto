@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { markNotificationsRead } from "@/lib/actions";
 import { colors } from "@/lib/theme";
 import { BellIcon } from "@/components/icons";
@@ -27,6 +27,24 @@ export default function NotificationsBell({ notifications }: { notifications: No
   const [open, setOpen] = useState(false);
   const [, startTransition] = useTransition();
   const hasUnread = notifications.some((n) => !n.read);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Cierra el panel al hacer clic (o tocar) fuera, o al pulsar Escape.
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(e: PointerEvent) {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
 
   function toggle() {
     const opening = !open;
@@ -35,7 +53,7 @@ export default function NotificationsBell({ notifications }: { notifications: No
   }
 
   return (
-    <div style={{ position: "relative" }}>
+    <div ref={rootRef} style={{ position: "relative" }}>
       <button
         type="button"
         onClick={toggle}
@@ -78,6 +96,9 @@ export default function NotificationsBell({ notifications }: { notifications: No
             top: 46,
             right: 0,
             width: 300,
+            maxWidth: "calc(100vw - 24px)",
+            maxHeight: "min(70vh, 480px)",
+            overflowY: "auto",
             background: "#fff",
             borderRadius: 14,
             boxShadow: "0 20px 45px rgba(12,92,125,0.18)",
@@ -103,9 +124,19 @@ export default function NotificationsBell({ notifications }: { notifications: No
                 display: "flex",
                 flexDirection: "column",
                 gap: 2,
+                minWidth: 0,
               }}
             >
-              <span style={{ fontSize: 12.5, color: colors.ink, lineHeight: 1.4 }}>{n.text}</span>
+              <span
+                style={{
+                  fontSize: 12.5,
+                  color: colors.ink,
+                  lineHeight: 1.4,
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {n.text}
+              </span>
               <span style={{ fontSize: 11, color: colors.muted }}>{formatTime(n.time)}</span>
             </div>
           ))}

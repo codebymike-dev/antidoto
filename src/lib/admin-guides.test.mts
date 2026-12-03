@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { GUIDES, guidesFor, resolveStep, startStep, stepHref, stepMatches } from "./admin-guides.ts";
+import { GUIDE_SCENES, GUIDES, guidesFor, resolveStep, startStep, stepHref, stepMatches } from "./admin-guides.ts";
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -67,7 +67,21 @@ test("las rutas distinguen la edición de riesgos de las otras páginas de la bi
 });
 
 test("Llévame resuelve la empresa del admin y no inventa una para el superadmin", () => {
-  const step = { path: "x", href: "/admin/empresas/{empresa}", title: "", body: "" };
+  const step = { path: "x", href: "/admin/empresas/{empresa}", title: "", body: "", scene: "tocar" as const };
   assert.equal(stepHref(step, 4), "/admin/empresas/4");
   assert.equal(stepHref(step, null), null);
+});
+
+test("cada paso tiene una escena conocida y el cursor solo toca donde hay un elemento", () => {
+  for (const g of GUIDES) {
+    for (const s of g.steps) {
+      assert.ok(GUIDE_SCENES.includes(s.scene), `${g.id}: ${s.title}`);
+      if (s.tap) assert.ok(s.target, `${g.id}: ${s.title} pide tocar pero no ilumina nada`);
+    }
+  }
+});
+
+test("todas las escenas tienen su animación dibujada", () => {
+  const code = readFileSync(new URL("../components/admin/guide/GuideScene.tsx", import.meta.url), "utf8");
+  for (const id of GUIDE_SCENES) assert.ok(code.includes(`case "${id}":`), `falta la escena ${id}`);
 });
