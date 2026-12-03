@@ -42,7 +42,7 @@ export default async function BibliotecaPage({ searchParams }: { searchParams: P
         ? scenes.length === 1
           ? "actividad"
           : "actividades"
-        : `${scenes.length === 1 ? "actividad" : "actividades"} · ${plural(assignedScenes, "asignada", "asignadas")} a tu equipo`,
+        : `${scenes.length === 1 ? "actividad asignada" : "actividades asignadas"} a tu equipo`,
     },
     {
       kind: "juegos",
@@ -76,7 +76,7 @@ export default async function BibliotecaPage({ searchParams }: { searchParams: P
         <p className={s.lead}>
           {isSuper
             ? `${cats.length === 3 ? "Tres" : "Dos"} formas de jugar. Entra a una categoría para ver sus actividades y asignarlas a una empresa.`
-            : `${cats.length === 3 ? "Tres" : "Dos"} formas de jugar. Entra a una categoría para ver lo que tu equipo ya tiene y lo que puedes pedir.`}
+            : `${cats.length === 3 ? "Tres" : "Dos"} formas de jugar. Entra a una categoría para ver lo que tu equipo ya tiene, o pídele a Antídoto algo nuevo.`}
         </p>
       </header>
 

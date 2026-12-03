@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { listBuildLibrary } from "@/lib/build-data";
+import { canOpenBuild } from "@/lib/library-catalog";
 import { getBuild, KIND_LABEL } from "@/lib/bricks/challenges";
 import { colors, calSans } from "@/lib/theme";
 import { card, filledButton, secondaryButton } from "@/lib/styles";
@@ -26,7 +27,7 @@ export default async function RetoPage({ params }: { params: Promise<{ key: stri
   const isSuper = user.role === "super";
   const { key } = await params;
   const def = getBuild(key);
-  if (!def) notFound();
+  if (!def || !(await canOpenBuild(user, def.key))) notFound();
   const item = (await listBuildLibrary(user)).find((i) => i.def.key === def.key)!;
   const { texts } = item;
   const people = item.participantes === 1 ? "1 participante" : `${item.participantes} participantes`;

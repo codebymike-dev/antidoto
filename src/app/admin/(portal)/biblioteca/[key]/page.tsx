@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { getExperience, seriesEntry } from "@/lib/experiences/catalog";
 import { loadOverrides } from "@/lib/experience-data";
+import { canOpenScene } from "@/lib/library-catalog";
 import { riskTexts } from "@/lib/experiences/texts";
 import { colors, calSans } from "@/lib/theme";
 import { card, filledButton, secondaryButton } from "@/lib/styles";
@@ -18,7 +19,7 @@ export default async function ExperienciaPage({ params }: { params: Promise<{ ke
   const isSuper = user.role === "super";
   const { key } = await params;
   const def = getExperience(key);
-  if (!def) notFound();
+  if (!def || !(await canOpenScene(user, seriesEntry(def).key))) notFound();
   const overrides = await loadOverrides(def.key);
 
   return (

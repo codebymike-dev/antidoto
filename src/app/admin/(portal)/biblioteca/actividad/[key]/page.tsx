@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { listLibrary } from "@/lib/experience-data";
+import { canOpenScene } from "@/lib/library-catalog";
 import { getExperienceActivity } from "@/lib/experiences/catalog";
 import { colors, calSans } from "@/lib/theme";
 import { filledButton, secondaryButton } from "@/lib/styles";
@@ -31,7 +32,7 @@ export default async function ActividadPage({ params }: { params: Promise<{ key:
   const isSuper = user.role === "super";
   const { key } = await params;
   const activity = getExperienceActivity(key);
-  if (!activity) notFound();
+  if (!activity || !(await canOpenScene(user, activity.key))) notFound();
 
   const items = await listLibrary(user);
   const usage = items.find((i) => i.def.key === activity.key)!;

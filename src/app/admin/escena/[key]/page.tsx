@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
-import { getExperience, seriesFrom } from "@/lib/experiences/catalog";
+import { getExperience, seriesEntry, seriesFrom } from "@/lib/experiences/catalog";
+import { canOpenScene } from "@/lib/library-catalog";
 import { loadAllOverrides, stationRisks } from "@/lib/experience-data";
 import { publicExperience, riskTexts } from "@/lib/experiences/texts";
 import ExperiencePlayer from "@/components/experience/ExperiencePlayer";
@@ -23,7 +24,7 @@ export default async function EscenaPreviewPage({ params }: { params: Promise<{ 
 
   const { key } = await params;
   const def = getExperience(key);
-  if (!def) notFound();
+  if (!def || !(await canOpenScene(user, seriesEntry(def).key))) notFound();
 
   const stations = seriesFrom(def);
   const overrides = await loadAllOverrides(stations);
