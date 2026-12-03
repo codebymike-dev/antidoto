@@ -221,6 +221,8 @@ function GuidePanel({
   }, [onClose]);
 
   const finished = guides.filter((g) => done.includes(g.id)).length;
+  // La que conviene hacer ahora: la primera sin hacer, en el orden del portal.
+  const suggested = activeId ? null : (guides.find((g) => !done.includes(g.id)) ?? null);
 
   return (
     <div className={styles.backdrop} onClick={onClose}>
@@ -249,35 +251,51 @@ function GuidePanel({
             ×
           </button>
         </div>
-        {finished > 0 && (
-          <p className={styles.progress}>
-            <span className={styles.progressBar} aria-hidden>
-              <span style={{ width: `${(finished / guides.length) * 100}%` }} />
+        <div className={styles.progressCard}>
+          <ProgressRing done={finished} total={guides.length} />
+          <div className={styles.progressText}>
+            <span className={styles.progressTitle}>
+              {finished === guides.length ? "Hiciste todas las guías" : finished > 0 ? `Vas bien: ${finished} de ${guides.length} guías` : `${guides.length} guías cortas`}
             </span>
-            {finished} de {guides.length} guías hechas
-          </p>
-        )}
+            <span className={styles.progressHint}>
+              {suggested ? `Te sugerimos seguir con «${suggested.title}».` : finished === guides.length ? "Puedes repetir cualquiera cuando quieras." : "Retoma la que tienes en curso."}
+            </span>
+          </div>
+          <span className={styles.progressShine} aria-hidden />
+        </div>
         <ol className={styles.list}>
           {shown.map((g) => {
             const i = guides.indexOf(g);
             const isDone = done.includes(g.id);
             const isActive = activeId === g.id;
+            const isSuggested = suggested?.id === g.id;
             return (
               <li key={g.id}>
-                <button type="button" className={styles.item} onClick={() => onStart(g)} aria-current={isActive ? "step" : undefined}>
+                <button
+                  type="button"
+                  className={`${styles.item} ${isSuggested ? styles.itemSuggested : ""}`}
+                  style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
+                  onClick={() => onStart(g)}
+                  aria-current={isActive ? "step" : undefined}
+                >
                   <span className={`${styles.itemNum} ${isDone ? styles.itemNumDone : ""}`} aria-hidden>
-                    {isDone ? <CheckIcon /> : i + 1}
+                    {isDone ? <CheckIcon /> : <GuideGlyph id={g.id} />}
                   </span>
                   <span className={styles.itemText}>
                     <span className={styles.itemTitle}>{g.title}</span>
                     <span className={styles.itemSummary}>{g.summary}</span>
                     <span className={styles.itemMeta}>
                       {g.steps.length} pasos
-                      {isActive ? " · en curso" : isDone ? " · hecha" : ""}
+                      {isActive ? " · en curso" : isDone ? " · hecha" : isSuggested ? " · sugerida" : ""}
                     </span>
                   </span>
                   <span className={styles.itemGo} aria-hidden>
                     {isActive ? "Seguir" : isDone ? "Repetir" : "Empezar"}
+                    {isSuggested && (
+                      <svg className={styles.nudge} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                      </svg>
+                    )}
                   </span>
                 </button>
               </li>
