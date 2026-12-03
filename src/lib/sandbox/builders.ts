@@ -139,7 +139,9 @@ function office(ox: number, oz: number, color: string, floors: number): Draft[] 
 const ACCENTS = ["Azul brillante", "Amarillo brillante", "Rojo brillante", "Verde", "Naranja brillante", "Blanco", "Azul celeste oscuro", "Lavanda media"];
 const WALLS = ["Blanco", "Beige", "Amarillo brillante", "Azul celeste medio", "Coral", "Verde arena"];
 const ROOFS = ["Rojo brillante", "Azul oscuro", "Gris piedra oscuro", "Marrón rojizo"];
-const pick = <T,>(list: readonly T[], ...salt: (string | number)[]) => list[hash(...salt) % list.length];
+/** Entero en [0, n) tomado de los bits altos del hash (los bajos de FNV se repiten mucho). */
+const roll = (n: number, ...salt: (string | number)[]) => Math.floor(chance(...salt) * n);
+const pick = <T,>(list: readonly T[], ...salt: (string | number)[]) => list[roll(list.length, ...salt)];
 
 /** La Torre: base ancha de 2x4 cruzados, se angosta al subir y remata con una punta. */
 function towerPlan(input: PlanInput): Draft[] {
@@ -147,7 +149,7 @@ function towerPlan(input: PlanInput): Draft[] {
   const c = Math.floor(base / 2) - 2;
   const a = pick(ACCENTS, seed, "ta", position);
   const b = pick(ACCENTS, seed, "tb", position);
-  const style = hash(seed, "tstyle", position) % 3;
+  const style = roll(3, seed, "tstyle", position);
   const out: Draft[] = [];
   const wide = style === 0 ? 3 : style === 1 ? 2 : 1;
   let y = 0;
@@ -178,12 +180,12 @@ function parcelPlan(input: PlanInput, slot: number): Draft[] {
   const { seed, position, base } = input;
   const ox = slot * PARCEL_W;
   const oz = Math.max(0, Math.floor(base / 2) - 4);
-  const kind = hash(seed, "pk", position, slot) % 4;
+  const kind = roll(4, seed, "pk", position, slot);
   const out: Draft[] = [];
   // Camino del frente: placas grises que cruzan la franja entera.
   for (let x = ox; x < ox + PARCEL_W; x += 4) out.push({ part: "placa-2x4", color: "Gris piedra claro", x, y: 0, z: oz + 7 });
   if (kind === 0) out.push(...house(ox + 1, oz, pick(WALLS, seed, "w", position, slot), pick(ROOFS, seed, "r", position, slot), slot));
-  else if (kind === 1) out.push(...office(ox + 2, oz + 1, pick(ACCENTS, seed, "o", position, slot), 4 + (hash(seed, "fl", position, slot) % 4)));
+  else if (kind === 1) out.push(...office(ox + 2, oz + 1, pick(ACCENTS, seed, "o", position, slot), 4 + (roll(4, seed, "fl", position, slot))));
   else if (kind === 2) {
     out.push(...tree(ox, oz, slot + position));
     out.push(...tree(ox + 4, oz + 2, slot + position + 1));
@@ -222,7 +224,7 @@ function plazaPlan(input: PlanInput): { early: Draft[]; late: Draft[] } {
   early.push(...lamp(c - 6, c));
   early.push(...lamp(c + 5, c));
   // El puente: dos pilares a lado y lado y la placa larga encima.
-  const z = hash(seed, "bz", position) % 2;
+  const z = roll(2, seed, "bz", position);
   const late: Draft[] = [
     { part: "ladrillo-2x2", color: "Gris piedra oscuro", x: c - 5, y: 0, z },
     { part: "ladrillo-2x2", color: "Gris piedra oscuro", x: c - 5, y: B, z },
@@ -289,7 +291,7 @@ function fillFromStock(world: BrickWorld, left: Map<string, number>, area: { x0:
           const z = cz + dz;
           if (x < area.x0 || x >= area.x1 || z < area.z0 || z >= area.z1) continue;
           for (let y = 0; y < 60 && !placed; y++) {
-            const brick: Brick = { id: `${idPrefix}${n}`, part, color, x, y, z, rot: (hash(seed, "rot", n) % 2) as Rot };
+            const brick: Brick = { id: `${idPrefix}${n}`, part, color, x, y, z, rot: (roll(2, seed, "rot", n)) as Rot };
             if (world.collides(brick) || !world.isSupported(brick)) continue;
             if (applyTeamOp(world, { t: "add", brick }, rules) === null) {
               out.push(brick);
