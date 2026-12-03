@@ -53,32 +53,34 @@ export default function BrickSimPanel({ sessionId, initial }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, sessionId]);
 
-  const btn = { minHeight: 34, padding: "0 12px", borderRadius: 10, border: "0", background: "#fff", boxShadow: "inset 0 0 0 1.5px #D5DEE3", font: "inherit", fontSize: 12.5, fontWeight: 600, cursor: "pointer", flex: 1 } as const;
+  const btn = { height: 30, padding: "0 10px", borderRadius: 99, border: "0", background: "#fff", boxShadow: "inset 0 0 0 1.5px #E5C48F", font: "inherit", fontSize: 12, fontWeight: 600, color: "#5E3D0B", cursor: "pointer" } as const;
+  // Píldora en el centro de la barra superior: ahí no tapa nada en ninguna fase de la sala.
   return (
     <aside
       aria-label="Simulación del modo demo"
-      style={{ position: "absolute", left: 16, bottom: 16, zIndex: 5, width: 250, padding: "12px 14px", borderRadius: 14, background: "#fff", boxShadow: "0 6px 24px rgba(15,24,29,0.14)", display: "flex", flexDirection: "column", gap: 8, fontSize: 13, color: "#0F181D" }}
+      title={sim.status === "lobby" ? "Cuando estén todos, toca ¡A construir!" : undefined}
+      style={{ position: "absolute", top: 19, left: "50%", transform: "translateX(-50%)", zIndex: 3, height: 38, padding: "0 4px 0 14px", borderRadius: 99, background: "#FDF1DE", display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "#5E3D0B", whiteSpace: "nowrap" }}
     >
-      <span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", fontSize: 11, color: "#8A5A12" }}>
-        <span aria-hidden style={{ width: 8, height: 8, borderRadius: 99, background: DEMO }} /> Modo demo
+      <span aria-hidden style={{ width: 8, height: 8, borderRadius: 99, background: DEMO, boxShadow: running ? "0 0 0 4px rgba(232,163,61,0.25)" : "none" }} />
+      <a href="/admin/demo" style={{ color: "inherit", fontWeight: 700, textDecoration: "none" }}>
+        Modo demo
+      </a>
+      <span style={{ fontVariantNumeric: "tabular-nums" }}>
+        {sim.joined}/{sim.bots} · {CROWDS[sim.crowd].label.replace("Grupo ", "")}
       </span>
-      <div style={{ fontSize: 20, fontWeight: 700 }}>
-        {sim.joined}
-        <span style={{ fontSize: 13, fontWeight: 600, color: "#5B7280" }}> / {sim.bots} simuladas · {CROWDS[sim.crowd].label.toLowerCase()}</span>
-      </div>
-      {sim.status === "lobby" && sim.joined > 0 && <p style={{ margin: 0, fontSize: 12, color: "#5B7280" }}>Cuando estén todos, toca Empezar.</p>}
-      <div style={{ display: "flex", gap: 6 }}>
-        <button type="button" style={btn} onClick={() => void call(sim.paused ? "resume" : "pause")}>
-          {sim.paused ? "Reanudar" : "Pausar"}
+      <button type="button" style={btn} onClick={() => void call(sim.paused ? "resume" : "pause")}>
+        {sim.paused ? "Reanudar" : "Pausar"}
+      </button>
+      {sim.status !== "finished" && (
+        <button type="button" style={{ ...btn, opacity: sim.bots >= 100 ? 0.5 : 1 }} disabled={sim.bots >= 100} onClick={() => void call("add")}>
+          ＋5
         </button>
-        {sim.status !== "finished" && (
-          <button type="button" style={btn} disabled={sim.bots >= 100} onClick={() => void call("add")}>
-            ＋5 personas
-          </button>
-        )}
-      </div>
-      {error && <p role="alert" style={{ margin: 0, color: "#C0392B", fontSize: 12 }}>{error}</p>}
-      <a href="/admin/demo" style={{ color: "#5B7280", fontSize: 12, textDecoration: "underline" }}>Volver al modo demo</a>
+      )}
+      {error && (
+        <span role="alert" style={{ color: "#C0392B", fontSize: 12, paddingRight: 8 }}>
+          {error}
+        </span>
+      )}
     </aside>
   );
 }

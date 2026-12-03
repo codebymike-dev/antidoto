@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { all, one, run } from "./db";
 import type { AdminUser } from "./auth";
 import { audit } from "./admin-guard";
+import { notSandbox } from "./scope";
 import { generatePin, normalizeNickname } from "./live-engine";
 import { publishBestEffort, publishReliable } from "./realtime";
 import {
@@ -537,7 +538,11 @@ export async function hostCommand(id: number, user: AdminUser, action: string): 
 
 /** Sesiones del usuario, para la lista de la biblioteca. */
 export async function recentSessions(user: AdminUser, limit = 5) {
-  const scope = user.role === "super" ? { clause: "", args: [] as number[] } : { clause: "AND (company_id = ? OR host_user_id = ?)", args: [user.company_id!, user.id] };
+  // Las salas del modo demo no salen aquí: se ven en /admin/demo.
+  const scope =
+    user.role === "super"
+      ? { clause: `AND ${notSandbox("s.company_id")}`, args: [] as number[] }
+      : { clause: "AND (company_id = ? OR host_user_id = ?)", args: [user.company_id!, user.id] };
   const rows = await all<{ id: number; mode: string; pin: string; status: BrickSessionStatus; created_at: string; players: number }>(
     `SELECT s.id, s.mode, s.pin, s.status, s.created_at,
             (SELECT COUNT(*) FROM brick_players p WHERE p.session_id = s.id) AS players

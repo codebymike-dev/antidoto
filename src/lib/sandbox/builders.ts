@@ -7,7 +7,7 @@
 // (applyTeamOp): parcela, presupuesto, kit, apoyo y choques. Lo que no cabe se descarta aquí.
 // Sin "server-only": las pruebas lo importan directo.
 
-import { chance, hash } from "./crowd.ts";
+import { hash } from "./crowd.ts";
 import { applyTeamOp, parcelFor, phoneArea, phoneModel, PARCEL_W, type Parcel, type TeamPlay } from "../bricks/team.ts";
 import { BRICK_COLORS, colorIndex } from "../bricks/palette.ts";
 import { PARTS, partByKey } from "../bricks/parts.ts";
@@ -62,8 +62,6 @@ function wallLine(axis: "x" | "z", from: number, to: number, fixed: number, y: n
 /** Casa de 6x6: muros de tres hileras con ventanales, losa y techo a dos aguas. */
 function house(ox: number, oz: number, wall: string, roof: string, salt: number): Draft[] {
   const out: Draft[] = [];
-  out.push({ part: "ventana-1x4x3", color: "Transparente", x: ox + 1, y: 0, z: oz });
-  out.push({ part: "ventana-1x2x3", color: "Transparente", x: ox + 2, y: 0, z: oz + 5 });
   for (let layer = 0; layer < 3; layer++) {
     const y = layer * B;
     // Frente: esquinas de 1x1 a lado y lado del ventanal.
@@ -73,6 +71,9 @@ function house(ox: number, oz: number, wall: string, roof: string, salt: number)
     out.push(...wallLine("z", oz + 1, oz + 4, ox, y, layer, wall));
     out.push(...wallLine("z", oz + 1, oz + 4, ox + 5, y, layer, wall));
   }
+  // Los ventanales van al final de los muros: así la casa no empieza con marcos sueltos.
+  out.push({ part: "ventana-1x4x3", color: "Transparente", x: ox + 1, y: 0, z: oz });
+  out.push({ part: "ventana-1x2x3", color: "Transparente", x: ox + 2, y: 0, z: oz + 5 });
   out.push({ part: "placa-6x6", color: "Gris piedra claro", x: ox, y: 3 * B, z: oz });
   // La inclinada sube hacia z = 0 sin girar: el faldón del frente va girado para subir hacia el centro.
   out.push({ part: "inclinada-4x2", color: roof, x: ox + 1, y: 3 * B + 1, z: oz + 1, rot: 2 });
@@ -139,8 +140,17 @@ function office(ox: number, oz: number, color: string, floors: number): Draft[] 
 const ACCENTS = ["Azul brillante", "Amarillo brillante", "Rojo brillante", "Verde", "Naranja brillante", "Blanco", "Azul celeste oscuro", "Lavanda media"];
 const WALLS = ["Blanco", "Beige", "Amarillo brillante", "Azul celeste medio", "Coral", "Verde arena"];
 const ROOFS = ["Rojo brillante", "Azul oscuro", "Gris piedra oscuro", "Marrón rojizo"];
-/** Entero en [0, n) tomado de los bits altos del hash (los bajos de FNV se repiten mucho). */
-const roll = (n: number, ...salt: (string | number)[]) => Math.floor(chance(...salt) * n);
+/**
+ * Entero en [0, n). FNV casi no cambia cuando solo cambia el último carácter (el puesto 0 o 1),
+ * así que se pasa por el mezclador final de MurmurHash3 antes de usarlo.
+ */
+export function mixedChance(...salt: (string | number)[]): number {
+  let h = hash(...salt);
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / 0x100000000;
+}
+const roll = (n: number, ...salt: (string | number)[]) => Math.floor(mixedChance(...salt) * n);
 const pick = <T,>(list: readonly T[], ...salt: (string | number)[]) => list[roll(list.length, ...salt)];
 
 /** La Torre: base ancha de 2x4 cruzados, se angosta al subir y remata con una punta. */
@@ -244,13 +254,16 @@ function phonePlan(input: PlanInput, round: 0 | 1): Draft[] {
   const { seed, position, skill } = input;
   const model = phoneModel(position, round);
   const area = phoneArea(round);
+  // Los colores se confunden en cualquier pieza; la última (el remate) a veces queda corrida o se
+  // olvida. Correr o saltar una de abajo dejaría el resto en el aire y la copia no se vería.
+  const last = model.bricks.length - 1;
   return model.bricks.flatMap((b, k): Draft[] => {
-    const r = (salt: string) => chance(seed, salt, position, round, k);
+    const r = (salt: string) => mixedChance(seed, salt, position, round, k);
     const miss = 1 - skill;
-    if (k > 0 && r("skip") < miss * 0.25) return [];
+    if (k === last && r("skip") < miss * 0.3) return [];
     const color = r("color") < miss * 0.45 ? pick(ACCENTS, seed, "pc", position, round, k) : colorNameByIndex(b.color);
-    const z = b.z + (r("shift") < miss * 0.3 ? 1 : 0);
-    return [{ part: partNameById(b.part), color, x: b.x + area.x0, y: b.y, z, rot: b.rot }];
+    const shift = k === last && r("shift") < miss * 0.5 ? 1 : 0;
+    return [{ part: partNameById(b.part), color, x: b.x + area.x0 + shift, y: b.y, z: b.z, rot: b.rot }];
   });
 }
 
@@ -432,7 +445,9 @@ const ARGUMENTS: Record<TeamPlay, { title: string; body: string }[]> = {
 
 /** Título y argumentación que escribe un equipo simulado al terminar. */
 export function simArgument(play: TeamPlay, seed: number, position: number): { title: string; body: string } {
-  return pick(ARGUMENTS[play], seed, "arg", position);
+  // Se rota por equipo: dos equipos seguidos nunca entregan el mismo texto.
+  const list = ARGUMENTS[play];
+  return list[(roll(list.length, seed, "arg") + position) % list.length];
 }
 
 /**
@@ -442,9 +457,9 @@ export function simArgument(play: TeamPlay, seed: number, position: number): { t
 export function simVote(seed: number, index: number, category: string, teams: number[], own: number): number | null {
   const options = teams.filter((t) => t !== own);
   if (!options.length) return null;
-  const weights = options.map((t) => 0.4 + chance(seed, "fav", category, t) ** 3 * 4);
+  const weights = options.map((t) => 0.4 + mixedChance(seed, "fav", category, t) ** 3 * 4);
   const total = weights.reduce((s, w) => s + w, 0);
-  let r = chance(seed, "vote", category, index) * total;
+  let r = mixedChance(seed, "vote", category, index) * total;
   for (let k = 0; k < options.length; k++) {
     r -= weights[k];
     if (r < 0) return options[k];

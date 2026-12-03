@@ -32,7 +32,7 @@ import { castVote, saveTeamArgument } from "../brick-gallery";
 import { canBuildPhone, getTeamMode, phoneBuilder, phoneRound, relayTurn } from "../bricks/team";
 import { getKit, kitStock } from "../bricks/kits";
 import { GALLERY_CATEGORIES } from "../bricks/gallery";
-import { simArgument, simVote, teamPlan, type PlanStep } from "./builders";
+import { mixedChance, simArgument, simVote, teamPlan, type PlanStep } from "./builders";
 import {
   activityPersonas,
   elapsedFraction,
@@ -42,7 +42,6 @@ import {
   planRiskAnswer,
   risksDoneAt,
   CROWDS,
-  chance,
   type Arrival,
   type CrowdKind,
 } from "./crowd";
@@ -638,10 +637,10 @@ export async function brickSimTick(sessionId: number, user: AdminUser): Promise<
           seed: sim.seed,
           maxPieces: session.maxPieces,
           stock: kit ? kitStock(kit) : null,
-          skill: skillRange[0] + chance(sim.seed, "tskill", team.position) * (skillRange[1] - skillRange[0]),
+          skill: skillRange[0] + mixedChance(sim.seed, "tskill", team.position) * (skillRange[1] - skillRange[0]),
         });
         const have = new Set(team.bricks.map((b) => b.id));
-        const variation = (salt: string | number) => chance(sim.seed, "tv", team.position, salt);
+        const variation = (salt: string | number) => mixedChance(sim.seed, "tv", team.position, salt);
         const take = (group: PlanStep[], reach: number) => group.slice(0, Math.floor(group.length * reach)).filter((st) => !have.has(st.brick.id));
         const slots = team.members.map((m) => m.slot);
         const bySlot = (slot: number | null) => bots.find((b) => b.slot === slot) ?? null;
@@ -650,7 +649,7 @@ export async function brickSimTick(sessionId: number, user: AdminUser): Promise<
         const work: { by: string; step: PlanStep }[] = [];
         if (mode.play === "parcelas") {
           for (const b of bots) {
-            const quits = chance(sim.seed, "quit", team.position, b.slot) < CROWDS[sim.crowd].drop;
+            const quits = mixedChance(sim.seed, "quit", team.position, b.slot) < CROWDS[sim.crowd].drop;
             const reach = Math.min(quits ? 0.4 : 1, buildReach(sim.crowd, e, variation(b.slot)));
             for (const step of take(plan.filter((st) => st.slot === b.slot), reach)) work.push({ by: b.id, step });
           }
@@ -691,7 +690,7 @@ export async function brickSimTick(sessionId: number, user: AdminUser): Promise<
     for (const team of teams) {
       if (argued.has(team.id) || !team.bricks.length) continue;
       const writer = rows.find((r) => Number(r.team_id) === team.id);
-      if (!writer || now < session.endsMs + 12_000 + chance(sim.seed, "argAt", team.position) * 40_000) continue;
+      if (!writer || now < session.endsMs + 12_000 + mixedChance(sim.seed, "argAt", team.position) * 40_000) continue;
       await saveTeamArgument(writer.id, simArgument(mode.play, sim.seed, team.position));
     }
 
@@ -710,7 +709,7 @@ export async function brickSimTick(sessionId: number, user: AdminUser): Promise<
       let cast = 0;
       for (const r of rows) {
         const i = simIndex(r.id);
-        if (secs < 4 + chance(sim.seed, "voteAt", i) * 30) continue;
+        if (secs < 4 + mixedChance(sim.seed, "voteAt", i) * 30) continue;
         for (const c of GALLERY_CATEGORIES) {
           if (cast >= VOTES_PER_TICK || voted.has(`${r.id}|${c.key}`)) continue;
           const teamId = simVote(sim.seed, i, c.key, shown, Number(r.team_id));

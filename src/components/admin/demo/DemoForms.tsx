@@ -327,7 +327,7 @@ export function BricksDemoForm({
           {pending ? "Abriendo…" : "Abrir sala de prueba ›"}
         </button>
         <p style={{ margin: "10px 0 0", fontSize: 12.5, color: colors.muted, lineHeight: 1.5 }}>
-          Se abre la pantalla del proyector. Cuando hayan entrado, tocas Empezar y los equipos arman sus obras en vivo. Al
+          Se abre la pantalla del proyector. Cuando hayan entrado, tocas ¡A construir! y los equipos arman sus obras en vivo. Al
           terminar escriben qué construyeron y votan en la galería. También puedes entrar con tu celular usando el PIN.
         </p>
       </div>
