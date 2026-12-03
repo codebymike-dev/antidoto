@@ -19,13 +19,15 @@ interface Props {
   children: ReactNode;
   /** Acciones de la derecha (el menú de opciones), junto a "Compartir". */
   actions?: ReactNode;
+  /** id de la fila: el buscador del menú salta directo a un código con #codigo-XXXXXX. */
+  anchorId?: string;
 }
 
 /**
  * Cómo se comparte un código de actividad: el enlace con el código adentro, el QR para
  * proyectarlo o imprimirlo, y un mensaje listo para pegar en el chat del equipo.
  */
-export default function CodeShare({ code, joinUrl, host, activity, company, shareable, children, actions }: Props) {
+export default function CodeShare({ code, joinUrl, host, activity, company, shareable, children, actions, anchorId }: Props) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<"link" | "message" | "failed" | null>(null);
 
@@ -47,7 +49,7 @@ export default function CodeShare({ code, joinUrl, host, activity, company, shar
   const small = { ...secondaryButton, height: 36, fontSize: 13, display: "inline-flex", alignItems: "center", textDecoration: "none" };
 
   return (
-    <div data-guide="codigo" style={{ padding: "10px 0 12px" }}>
+    <div id={anchorId} data-guide="codigo" style={{ padding: "10px 0 12px", scrollMarginTop: 24 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
         {children}
         <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>

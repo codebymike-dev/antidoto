@@ -25,6 +25,8 @@ import SavedToast from "@/components/admin/SavedToast";
 import PortalUsersPanel from "@/components/admin/users/PortalUsersPanel";
 import { ArrowRightIcon, GearIcon, InboxIcon, UsersIcon } from "@/components/icons";
 import { BRICKS_VISIBLE } from "@/lib/bricks/visible";
+import { isCompanyPinned } from "@/lib/sidebar-data";
+import PinCompanyButton from "@/components/admin/sidebar/PinCompanyButton";
 
 export const dynamic = "force-dynamic";
 
@@ -50,13 +52,14 @@ export default async function EmpresaPage({
   if (!isSuper && user.company_id !== companyId) notFound();
 
   const { asignada, guardada } = await searchParams;
-  const [company, brand, assignments, portalUsers, loginUrl] = await Promise.all([
+  const [company, brand, assignments, portalUsers, loginUrl, pinned] = await Promise.all([
     getCompany(companyId),
     getCompanyBrand(companyId),
     listCompanyAssignments(companyId),
     // Quién entra al portal por la empresa: solo lo gestiona el superadmin.
     isSuper ? listPortalUsers(companyId) : [],
     isSuper ? portalLoginUrl() : "",
+    isCompanyPinned(user, companyId),
   ]);
   if (!company) notFound();
 
@@ -135,6 +138,7 @@ export default async function EmpresaPage({
         <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
           {isSuper && !company.archived ? (
             <>
+              <PinCompanyButton companyId={company.id} pinned={pinned} />
               <span data-guide="empresa-ajustes" style={{ display: "inline-flex" }}>
               <DropdownMenu
                 label={
@@ -181,7 +185,7 @@ export default async function EmpresaPage({
       </header>
 
       {live.length === 0 && !company.archived && (
-        <section style={{ ...card, padding: "28px 26px", display: "flex", gap: 22, alignItems: "flex-start", flexWrap: "wrap" }}>
+        <section id="actividades" style={{ ...card, padding: "28px 26px", scrollMarginTop: 24, display: "flex", gap: 22, alignItems: "flex-start", flexWrap: "wrap" }}>
           <div style={{ width: 56, height: 56, flexShrink: 0, borderRadius: 16, background: colors.accentTint, color: colors.accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <InboxIcon />
           </div>
@@ -211,7 +215,7 @@ export default async function EmpresaPage({
         const total = codes.reduce((s, a) => s + a.participantes, 0);
         const done = codes.reduce((s, a) => s + a.completaron, 0);
         return (
-          <section key={first.mission_id} data-guide="actividad" style={{ ...card, padding: 0 }} aria-labelledby={`act-${first.mission_id}`}>
+          <section key={first.mission_id} id={i === 0 ? "actividades" : undefined} data-guide="actividad" style={{ ...card, padding: 0, scrollMarginTop: 24 }} aria-labelledby={`act-${first.mission_id}`}>
             <div style={{ padding: "20px 22px 0", display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
               <div style={{ minWidth: 0 }}>
                 <span style={{ fontSize: 11, fontWeight: 700, color: colors.accent, letterSpacing: 0.8 }}>{first.tag}</span>
@@ -467,6 +471,7 @@ function CodeRow({
   const status = codeStatus(a, companyArchived);
   return (
     <CodeShare
+      anchorId={`codigo-${a.codigo}`}
       code={a.codigo}
       joinUrl={`${origin}/?codigo=${encodeURIComponent(a.codigo)}`}
       host={host}

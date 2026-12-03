@@ -194,3 +194,13 @@ async function companySidebar(user: AdminUser): Promise<CompanySidebar> {
 export function getSidebarData(user: AdminUser): Promise<SidebarData> {
   return user.role === "empresa" ? companySidebar(user) : superSidebar(user);
 }
+
+/** Si el superadmin ya fijó esta empresa en su menú (botón de la página de la empresa). */
+export async function isCompanyPinned(user: AdminUser, companyId: number): Promise<boolean> {
+  if (user.role !== "super") return false;
+  const row = await one<{ n: number }>(
+    "SELECT 1 AS n FROM admin_pinned_companies WHERE admin_user_id = ? AND company_id = ?",
+    [user.id, companyId]
+  );
+  return row !== null;
+}
