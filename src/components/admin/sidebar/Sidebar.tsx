@@ -362,7 +362,7 @@ function Menu({ data, live, pathname, rail }: { data: SidebarData; live: LiveSum
         <span className={s.itemLabel}>{n.label}</span>
         {n.letter && <span className={s.shortcut}>G {n.letter.toUpperCase()}</span>}
         {extras(n)}
-        <span className={s.tip}>
+        <span className={s.tip} aria-hidden>
           {n.label} {tipNote(n) && <em>{tipNote(n)}</em>}
         </span>
       </>
@@ -370,13 +370,13 @@ function Menu({ data, live, pathname, rail }: { data: SidebarData; live: LiveSum
     const cls = `${s.item} ${s.hasTip} ${on ? "btn-navlink-active" : "btn-navlink"}`;
     if (n.external) {
       return (
-        <a key={n.key} href={n.href} target="_blank" rel="noopener" className={cls}>
+        <a key={n.key} href={n.href} target="_blank" rel="noopener" className={cls} aria-label={`${n.label} (se abre en otra pestaña)`}>
           {body}
         </a>
       );
     }
     const item = (
-      <Link key={n.key} href={n.href} className={cls} aria-current={on ? "page" : undefined}>
+      <Link key={n.key} href={n.href} className={cls} aria-current={on ? "page" : undefined} aria-label={n.label}>
         {body}
       </Link>
     );

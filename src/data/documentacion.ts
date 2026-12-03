@@ -1137,6 +1137,18 @@ export const REQUISITOS_FUNCIONALES: Modulo[] = [
         notas: "Tablas nuevas: sandbox_company, sandbox_live_sims y sandbox_activity_sims. Las personas simuladas solo avanzan con la pantalla del host o la página del modo demo abierta.",
         relacionados: ["RF-963"],
       },
+      {
+        id: "RF-965",
+        titulo: "Menú lateral nuevo del portal",
+        descripcion:
+          "El portal tiene un menú lateral oscuro que se puede contraer a una franja de íconos (se recuerda entre visitas). Arriba, un buscador (Ctrl K) que encuentra empresas, actividades y juegos, y que reconoce un código pegado para abrirlo, cambiarle la fecha o ver sus resultados. Un botón para asignar actividad con un menú de más cosas para crear. Si hay una partida en vivo, aparece un tiquete con el PIN, cuántos entraron y accesos para ver la sala o proyectarla. El superadmin puede fijar empresas en el menú (o ve las de más movimiento) y recibe aviso de códigos que vencen pronto. El admin de empresa ve su marca, el avance de su gente y su código con botones para copiar, mandar por WhatsApp o mostrar el QR. Abajo están la guía del portal, la cuenta y los atajos de teclado (G y una letra para ir a cada sección). En el celular el menú pasa a una barra inferior.",
+        prioridad: "alta",
+        estado: "implementado",
+        origen: "src/components/admin/sidebar/*, AdminShell, src/lib/sidebar-data.ts, src/lib/sidebar-actions.ts y PinCompanyButton",
+        verificacion: "Revisado en Chromium como superadmin y como admin de empresa (buscador, código pegado, fijar empresa, menús, menú contraído). Falta revisar en un celular real.",
+        notas: "Tabla nueva: admin_pinned_companies. El recuadro de ayuda por WhatsApp solo aparece si se define NEXT_PUBLIC_ANTIDOTO_WHATSAPP.",
+        relacionados: ["RF-964"],
+      },
     ],
   },
 ];
