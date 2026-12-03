@@ -1,0 +1,281 @@
+/*
+ * Íconos animados del menú. Cada uno tiene dos capas: el trazo de siempre y un relleno suave
+ * (.duo) que asoma al pasar el cursor y se queda al estar seleccionado. La animación de cada
+ * ícono corre una vez cuando su enlace (el padre directo) recibe el cursor, el foco del teclado
+ * o queda como página actual: así, al navegar, el ícono nuevo "se despierta".
+ */
+
+.icon {
+  overflow: visible;
+  flex: none;
+}
+
+.icon * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.duo {
+  fill: currentColor;
+  fill-opacity: 0;
+  stroke: none;
+  transition: fill-opacity 0.3s ease;
+}
+
+:is(:hover, :focus-visible) > .icon .duo {
+  fill-opacity: 0.14;
+}
+
+[aria-current="page"] > .icon {
+  filter: drop-shadow(0 0 6px rgba(59, 200, 243, 0.45));
+}
+
+[aria-current="page"] > .icon .duo {
+  fill-opacity: 0.26;
+}
+
+/* --- Inicio: la casa da un saltico y se prende la puerta ------------------------- */
+.hop {
+  transform-origin: 50% 100%;
+}
+
+.door {
+  fill: currentColor;
+  fill-opacity: 0;
+  stroke: none;
+  transition: fill-opacity 0.3s ease;
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .home .hop {
+  animation: hop 0.6s cubic-bezier(0.3, 0.7, 0.4, 1.4);
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .home .door {
+  fill-opacity: 0.85;
+  transition-delay: 0.25s;
+}
+
+@keyframes hop {
+  0% { transform: translateY(0) scale(1, 1); }
+  20% { transform: translateY(0) scale(1.08, 0.88); }
+  50% { transform: translateY(-3px) scale(0.96, 1.06); }
+  80% { transform: translateY(0) scale(1.04, 0.96); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+/* --- Empresas: las ventanas se encienden una tras otra ---------------------------- */
+:is(:hover, :focus-visible, [aria-current="page"]) > .building :is(.w1, .w2, .w3, .w4) {
+  animation: light 0.7s ease both;
+}
+
+.building .w2 { animation-delay: 0.1s !important; }
+.building .w3 { animation-delay: 0.2s !important; }
+.building .w4 { animation-delay: 0.3s !important; }
+
+@keyframes light {
+  0% { opacity: 1; }
+  30% { opacity: 0.15; }
+  60% { opacity: 1; stroke-width: 2.8; }
+  100% { opacity: 1; }
+}
+
+/* --- Biblioteca: los libros saltan y el inclinado se endereza --------------------- */
+.b3 {
+  transform-origin: 0% 100%;
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .library :is(.b1, .b2) {
+  animation: bookUp 0.5s cubic-bezier(0.3, 0.7, 0.4, 1.3) both;
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .library .b2 {
+  animation-delay: 0.08s;
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .library .b3 {
+  animation: bookTilt 0.8s cubic-bezier(0.3, 0.7, 0.4, 1.3) 0.12s both;
+}
+
+@keyframes bookUp {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-2.5px); }
+}
+
+@keyframes bookTilt {
+  0%, 100% { transform: rotate(0); }
+  40%, 60% { transform: rotate(-13deg); }
+}
+
+/* --- Juegos en vivo: el aro se dibuja y el triángulo da play ---------------------- */
+.ring {
+  transform: rotate(-90deg);
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .play .ring {
+  stroke-dasharray: 1;
+  animation: draw 0.7s cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .play .tri {
+  animation: press 0.6s cubic-bezier(0.3, 0.7, 0.4, 1.5) 0.1s both;
+}
+
+[aria-current="page"] > .play .tri {
+  fill: currentColor;
+  fill-opacity: 0.9;
+}
+
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes press {
+  0% { transform: translateX(0) scale(1); }
+  35% { transform: translateX(1.5px) scale(0.75); }
+  70% { transform: translateX(0) scale(1.15); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+/* --- Obras: la ficha de arriba cae y encaja ---------------------------------------- */
+.base {
+  transform-origin: 50% 100%;
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .bricks .drop {
+  animation: drop 0.65s cubic-bezier(0.5, 0, 0.5, 1) both;
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .bricks .base {
+  animation: squash 0.65s ease both;
+}
+
+@keyframes drop {
+  0% { transform: translateY(0); opacity: 1; }
+  30% { transform: translateY(-6px); opacity: 0.6; }
+  65% { transform: translateY(0.6px); opacity: 1; }
+  100% { transform: translateY(0); }
+}
+
+@keyframes squash {
+  0%, 55% { transform: scale(1, 1); }
+  70% { transform: scale(1.05, 0.88); }
+  100% { transform: scale(1, 1); }
+}
+
+/* --- Resultados: las barras crecen desde la base ----------------------------------- */
+.chart :is(.bar1, .bar2, .bar3) {
+  transform-origin: 50% 100%;
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .chart :is(.bar1, .bar2, .bar3) {
+  animation: grow 0.6s cubic-bezier(0.3, 0.7, 0.4, 1.3) both;
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .chart .bar2 { animation-delay: 0.08s; }
+:is(:hover, :focus-visible, [aria-current="page"]) > .chart .bar3 { animation-delay: 0.16s; }
+
+@keyframes grow {
+  from { transform: scaleY(0.15); }
+  to { transform: scaleY(1); }
+}
+
+/* --- Informe: la flecha baja como una descarga ------------------------------------- */
+:is(:hover, :focus-visible) > .report .arrow {
+  animation: download 0.9s cubic-bezier(0.5, 0, 0.5, 1) both;
+}
+
+@keyframes download {
+  0% { transform: translateY(0); opacity: 1; }
+  40% { transform: translateY(3px); opacity: 0; }
+  41% { transform: translateY(-4px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+/* --- Modo demo: el matraz se mece y suben burbujas --------------------------------- */
+.wobble {
+  transform-origin: 50% 0%;
+}
+
+.liquid {
+  fill: currentColor;
+  fill-opacity: 0.16;
+  stroke: none;
+  transition: fill-opacity 0.3s ease;
+}
+
+.bub1,
+.bub2 {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0;
+}
+
+:is(:hover, :focus-visible) > .flask .liquid {
+  fill-opacity: 0.3;
+}
+
+[aria-current="page"] > .flask .liquid {
+  fill-opacity: 0.45;
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .flask .wobble {
+  animation: wobble 0.8s ease both;
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .flask .bub1 {
+  animation: bubble 1s ease-out 0.1s both;
+}
+
+:is(:hover, :focus-visible, [aria-current="page"]) > .flask .bub2 {
+  animation: bubble 1s ease-out 0.35s both;
+}
+
+@keyframes wobble {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(9deg); }
+  50% { transform: rotate(-6deg); }
+  75% { transform: rotate(3deg); }
+}
+
+@keyframes bubble {
+  0% { opacity: 0; transform: translateY(0) scale(0.6); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-8px) scale(1.2); }
+}
+
+/* --- Buscar: la lupa da una vuelta corta ------------------------------------------- */
+.lens {
+  transform-origin: 46% 46%;
+}
+
+:is(:hover, :focus-visible) > .search .lens {
+  animation: scan 0.7s cubic-bezier(0.4, 0, 0.3, 1);
+}
+
+@keyframes scan {
+  0%, 100% { transform: rotate(0) translate(0, 0); }
+  30% { transform: rotate(-14deg) translate(-1px, -1px); }
+  65% { transform: rotate(8deg) translate(1px, 0); }
+}
+
+/* --- Nuevo: la cruz gira un cuarto de vuelta --------------------------------------- */
+.cross {
+  transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.4, 1.4);
+}
+
+:is(:hover, :focus-visible) > .plus .cross {
+  transform: rotate(90deg);
+}
+
+[aria-expanded="true"] > .plus .cross {
+  transform: rotate(135deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon *,
+  [aria-current="page"] > .icon * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

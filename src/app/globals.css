@@ -700,6 +700,29 @@ button {
   align-items: flex-start;
   min-height: 100vh;
   background: #f3f7f9;
+  /* Crea el contexto para que la textura (z-index -1) quede sobre el fondo y bajo el contenido. */
+  isolation: isolate;
+}
+
+/* Textura del portal: retícula de puntos con halo celeste que nace arriba a la derecha y
+   se desvanece antes de llegar al contenido. Fija, así no se mueve al hacer scroll. */
+.admin-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 88% -8%, rgba(59, 200, 243, 0.2), transparent 70%),
+    radial-gradient(rgba(12, 92, 125, 0.22) 1px, transparent 1.5px) 0 0 / 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 70% at 75% 0%, #000 35%, transparent 80%);
+  mask-image: radial-gradient(ellipse 85% 70% at 75% 0%, #000 35%, transparent 80%);
+}
+
+@media print {
+  .admin-shell::before {
+    display: none;
+  }
 }
 
 .admin-main {

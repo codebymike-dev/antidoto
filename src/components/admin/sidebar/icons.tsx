@@ -1,11 +1,26 @@
 // Íconos de trazo del menú lateral. Heredan el color del texto (currentColor).
+// Los del menú principal son animados: un relleno suave que aparece debajo del trazo y una
+// microanimación propia de cada uno al pasar el cursor, al enfocarlos con el teclado y al quedar
+// seleccionados (ver icons.module.css).
 
 import type { ReactNode } from "react";
+import a from "./icons.module.css";
 
-function Svg({ size = 19, width = 1.8, children }: { size?: number; width?: number; children: ReactNode }) {
+function Svg({
+  size = 19,
+  width = 1.8,
+  className,
+  children,
+}: {
+  size?: number;
+  width?: number;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <svg
       aria-hidden="true"
+      className={className ? `${a.icon} ${className}` : undefined}
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -23,54 +38,79 @@ function Svg({ size = 19, width = 1.8, children }: { size?: number; width?: numb
 type P = { size?: number };
 
 export const HomeI = ({ size }: P) => (
-  <Svg size={size}>
-    <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
+  <Svg size={size} className={a.home}>
+    <g className={a.hop}>
+      <path className={a.duo} d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+      <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
+      <path className={a.door} d="M10 21v-5h4v5z" />
+    </g>
   </Svg>
 );
 export const BuildingI = ({ size }: P) => (
-  <Svg size={size}>
+  <Svg size={size} className={a.building}>
+    <rect className={a.duo} x="4" y="3" width="16" height="18" rx="2" />
     <rect x="4" y="3" width="16" height="18" rx="2" />
-    <path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4" />
+    <path className={a.w1} d="M9 7h2" />
+    <path className={a.w2} d="M13 7h2" />
+    <path className={a.w3} d="M9 11h2" />
+    <path className={a.w4} d="M13 11h2" />
+    <path d="M10 21v-4h4v4" />
   </Svg>
 );
 export const LibraryI = ({ size }: P) => (
-  <Svg size={size}>
-    <path d="M4 4h4v16H4zM10 4h4v16h-4z" />
-    <path d="m16 5 3.5-1 2.5 15.5-3.5 1z" />
+  <Svg size={size} className={a.library}>
+    <path className={`${a.duo} ${a.b1}`} d="M4 4h4v16H4z" />
+    <path className={a.b1} d="M4 4h4v16H4z" />
+    <path className={a.b2} d="M10 4h4v16h-4z" />
+    <path className={a.b3} d="m16 5 3.5-1 2.5 15.5-3.5 1z" />
   </Svg>
 );
 export const PlayI = ({ size }: P) => (
-  <Svg size={size}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="m10 8.5 5.5 3.5-5.5 3.5z" />
+  <Svg size={size} className={a.play}>
+    <circle className={a.duo} cx="12" cy="12" r="9" />
+    <circle className={a.ring} cx="12" cy="12" r="9" pathLength={1} />
+    <path className={a.tri} d="m10 8.5 5.5 3.5-5.5 3.5z" />
   </Svg>
 );
 export const BricksI = ({ size }: P) => (
-  <Svg size={size}>
-    <path d="M4 14h7v6H4zM13 14h7v6h-7zM8 8h8v6H8z" />
-    <path d="M10 8V6.5M14 8V6.5" />
+  <Svg size={size} className={a.bricks}>
+    <g className={a.base}>
+      <path className={a.duo} d="M4 14h7v6H4zM13 14h7v6h-7z" />
+      <path d="M4 14h7v6H4zM13 14h7v6h-7z" />
+    </g>
+    <g className={a.drop}>
+      <path d="M8 8h8v6H8z" />
+      <path d="M10 8V6.5M14 8V6.5" />
+    </g>
   </Svg>
 );
 export const ChartI = ({ size }: P) => (
-  <Svg size={size}>
-    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+  <Svg size={size} className={a.chart}>
+    <path className={a.bar1} d="M4 20V10" />
+    <path className={a.bar2} d="M10 20V4" />
+    <path className={a.bar3} d="M16 20v-7" />
+    <path d="M22 20H2" />
   </Svg>
 );
 export const ReportI = ({ size }: P) => (
-  <Svg size={size}>
+  <Svg size={size} className={a.report}>
+    <path className={a.duo} d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
     <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-    <path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3" />
+    <path d="M14 3v6h6" />
+    <path className={a.arrow} d="M12 18v-6M9 15l3 3 3-3" />
   </Svg>
 );
 export const SearchI = ({ size = 17 }: P) => (
-  <Svg size={size} width={1.9}>
-    <circle cx="11" cy="11" r="7" />
-    <path d="m20 20-3.5-3.5" />
+  <Svg size={size} width={1.9} className={a.search}>
+    <g className={a.lens}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </g>
   </Svg>
 );
 export const PlusI = ({ size = 18 }: P) => (
-  <Svg size={size} width={2.2}>
-    <path d="M12 5v14M5 12h14" />
+  <Svg size={size} width={2.2} className={a.plus}>
+    <path className={a.cross} d="M12 5v14M5 12h14" />
   </Svg>
 );
 export const ChevronDownI = ({ size = 18 }: P) => (
@@ -192,7 +232,12 @@ export const ShareI = ({ size = 22 }: P) => (
   </Svg>
 );
 export const FlaskI = ({ size }: P) => (
-  <Svg size={size}>
-    <path d="M9 3h6M10 3v6.5L4.6 18.2A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.7-2.8L14 9.5V3M7.5 15h9" />
+  <Svg size={size} className={a.flask}>
+    <g className={a.wobble}>
+      <path className={a.liquid} d="M7.5 15h9l2.9 3.2A2 2 0 0 1 17.7 21H6.3a2 2 0 0 1-1.7-2.8z" />
+      <path d="M9 3h6M10 3v6.5L4.6 18.2A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.7-2.8L14 9.5V3M7.5 15h9" />
+      <circle className={a.bub1} cx="10.5" cy="18" r="0.9" />
+      <circle className={a.bub2} cx="13.6" cy="17.6" r="0.7" />
+    </g>
   </Svg>
 );
