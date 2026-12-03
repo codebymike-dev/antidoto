@@ -100,6 +100,7 @@ export interface GuidePanelState {
 
 const CLOSED: GuidePanelState = { open: false, scope: null };
 let panel: GuidePanelState = CLOSED;
+let opener: HTMLElement | null = null;
 const panelListeners = new Set<() => void>();
 
 function setPanel(next: GuidePanelState) {
@@ -117,10 +118,13 @@ export const guidePanelStore = {
   get: () => panel,
   server: () => CLOSED,
   open(scope: string | null = null) {
+    opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     guideStore.markSeen();
     setPanel({ open: true, scope });
   },
   close() {
     setPanel(CLOSED);
   },
+  /** Quién tenía el foco cuando se abrió el panel. */
+  opener: () => (opener?.isConnected ? opener : null),
 };

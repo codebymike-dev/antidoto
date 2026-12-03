@@ -1,6 +1,7 @@
 "use client";
 
-// Asistente de guías del portal: el botón "Guía del portal" del menú lateral abre la lista de recorridos;
+// Asistente de guías del portal: el botón "Guía del portal" del menú lateral (o el botón de ayuda junto
+// al título de cada pantalla, ver GuideHelp) abre la lista de recorridos;
 // al elegir uno, un globo acompaña al admin pantalla por pantalla e ilumina lo que toca usar. No
 // bloquea nada: la página se sigue usando normal mientras la guía está abierta.
 
@@ -9,7 +10,7 @@ import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { guidesFor, resolveStep, startStep, stepHref, stepMatches, type Guide, type GuideRole } from "@/lib/admin-guides";
 import { CheckIcon } from "@/components/icons";
-import { guideStore } from "./guide-store";
+import { guidePanelStore, guideStore } from "./guide-store";
 import styles from "./guide.module.css";
 import side from "../sidebar/sidebar.module.css";
 
@@ -26,7 +27,8 @@ export default function GuideAssistant({ role, companyId, variant = "sidebar" }:
   const router = useRouter();
   const state = useSyncExternalStore(guideStore.subscribe, guideStore.get, guideStore.server);
   const guides = guidesFor(role);
-  const [panelOpen, setPanelOpen] = useState(false);
+  const panel = useSyncExternalStore(guidePanelStore.subscribe, guidePanelStore.get, guidePanelStore.server);
+  const panelOpen = panel.open;
   const launcher = useRef<HTMLButtonElement>(null);
 
   const guide = state.active ? (guides.find((g) => g.id === state.active!.id) ?? null) : null;
@@ -43,20 +45,21 @@ export default function GuideAssistant({ role, companyId, variant = "sidebar" }:
   function start(g: Guide) {
     const first = startStep(g, pathname);
     guideStore.start(g.id, first);
-    setPanelOpen(false);
+    guidePanelStore.close();
     const step = g.steps[first];
     const href = stepHref(step, companyId);
     if (!stepMatches(step, pathname) && href) router.push(href);
   }
 
   function openPanel() {
-    guideStore.markSeen();
-    setPanelOpen(true);
+    guidePanelStore.open(null);
   }
 
   function closePanel() {
-    setPanelOpen(false);
-    launcher.current?.focus();
+    // El foco vuelve a quien abrió el panel: el menú o el botón de ayuda de la pantalla.
+    const back = guidePanelStore.opener() ?? launcher.current;
+    guidePanelStore.close();
+    back?.focus();
   }
 
   return (
@@ -93,7 +96,18 @@ export default function GuideAssistant({ role, companyId, variant = "sidebar" }:
         )}
       </button>
       {panelOpen &&
-        createPortal(<GuidePanel guides={guides} done={state.done} activeId={guide?.id ?? null} onStart={start} onClose={closePanel} />, document.body)}
+        createPortal(
+          <GuidePanel
+            key={panel.scope ?? "todas"}
+            guides={guides}
+            scope={panel.scope}
+            done={state.done}
+            activeId={guide?.id ?? null}
+            onStart={start}
+            onClose={closePanel}
+          />,
+          document.body,
+        )}
       {guide &&
         createPortal(
           <Coach
@@ -139,18 +153,26 @@ function GuideRing({ done, total }: { done: number; total: number }) {
 
 function GuidePanel({
   guides,
+  scope,
   done,
   activeId,
   onStart,
   onClose,
 }: {
   guides: Guide[];
+  /** Pantalla desde la que se pidió ayuda; null = se abrió desde el menú. */
+  scope: string | null;
   done: string[];
   activeId: string | null;
   onStart: (g: Guide) => void;
   onClose: () => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  // Desde el botón de ayuda se muestran primero las guías que pasan por esa pantalla; si ninguna
+  // pasa por ahí, van todas.
+  const here = scope ? guides.filter((g) => g.steps.some((st) => stepMatches(st, scope))) : [];
+  const [showAll, setShowAll] = useState(here.length === 0);
+  const shown = showAll ? guides : here;
 
   useEffect(() => {
     panel.current?.querySelector<HTMLElement>("button")?.focus();
@@ -178,7 +200,13 @@ function GuidePanel({
             <h2 id="guia-titulo" className={styles.panelTitle}>
               Guía paso a paso
             </h2>
-            <p className={styles.panelIntro}>Elige qué quieres hacer. Te llevamos a cada pantalla y te mostramos dónde tocar.</p>
+            <p className={styles.panelIntro}>
+              {showAll
+                ? "Elige qué quieres hacer. Te llevamos a cada pantalla y te mostramos dónde tocar."
+                : here.length === 1
+                  ? "Esta es la guía que pasa por esta pantalla. Te mostramos dónde tocar, paso a paso."
+                  : "Estas son las guías que pasan por esta pantalla. Te mostramos dónde tocar, paso a paso."}
+            </p>
           </div>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Cerrar la guía">
             ×
@@ -193,7 +221,8 @@ function GuidePanel({
           </p>
         )}
         <ol className={styles.list}>
-          {guides.map((g, i) => {
+          {shown.map((g) => {
+            const i = guides.indexOf(g);
             const isDone = done.includes(g.id);
             const isActive = activeId === g.id;
             return (
@@ -218,6 +247,11 @@ function GuidePanel({
             );
           })}
         </ol>
+        {!showAll && (
+          <button type="button" className={styles.showAll} onClick={() => setShowAll(true)}>
+            Ver las {guides.length} guías del portal
+          </button>
+        )}
       </div>
     </div>
   );

@@ -476,3 +476,100 @@
     animation: none;
   }
 }
+
+/* --- Botón de ayuda junto al título de cada pantalla ------------------------------------------ */
+
+.help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-left: 10px;
+  padding: 0;
+  vertical-align: middle;
+  border: 1.5px solid rgba(12, 92, 125, 0.28);
+  border-radius: 50%;
+  background: transparent;
+  color: #0c5c7d;
+  font-family: var(--font-poppins), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  position: relative;
+  top: -2px;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    transform 0.15s;
+}
+
+.help:hover {
+  background: rgba(59, 200, 243, 0.14);
+  border-color: #1c99ca;
+  color: #1c99ca;
+}
+
+.help:active {
+  transform: scale(0.94);
+}
+
+.help:focus-visible {
+  outline: 2px solid #1c99ca;
+  outline-offset: 2px;
+}
+
+.helpTip {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);
+  transform: translateX(-50%) translateY(-2px);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #0f181d;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+  z-index: 20;
+}
+
+.help:hover .helpTip,
+.help:focus-visible .helpTip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.showAll {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1.5px dashed rgba(12, 92, 125, 0.25);
+  border-radius: 12px;
+  background: transparent;
+  color: #0c5c7d;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.showAll:hover {
+  background: rgba(59, 200, 243, 0.1);
+  border-color: #1c99ca;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help,
+  .helpTip {
+    transition: none;
+  }
+}

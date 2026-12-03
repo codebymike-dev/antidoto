@@ -65,6 +65,12 @@
   cursor: pointer;
 }
 
+.monogramMark {
+  width: 22px;
+  height: 30px;
+  display: block;
+}
+
 .iconBtn {
   width: 36px;
   height: 36px;
