@@ -1256,3 +1256,10 @@
   background: rgba(255, 255, 255, 0.06);
   color: #fff;
 }
+
+/* Los enlaces del menú no se subrayan al pasar el cursor (el estilo global de <a> sí lo hace). */
+.nav a:hover,
+.fly a:hover,
+.pop a:hover {
+  text-decoration: none;
+}
