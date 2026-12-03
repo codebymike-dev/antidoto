@@ -41,15 +41,15 @@ export default function MobileBar({ data, live, pathname, menuOpen, onMenu, onSh
   );
 
   const isSuper = data.role === "super";
-  const home = isSuper ? "/admin" : `/admin/empresas/${data.companyId}`;
+  const base = `/admin/empresas/${data.companyId}`;
 
   return (
     <nav ref={box} className={m.bar} aria-label="Accesos rápidos">
-      {isSuper ? tab("inicio", home, "Inicio", <HomeI size={21} />) : tab("empresa", home, "Mi empresa", <BuildingI size={21} />)}
+      {tab("inicio", "/admin", "Inicio", <HomeI size={21} />)}
       {isSuper
         ? tab("empresas", "/admin/empresas", "Empresas", <BuildingI size={21} />)
         : data.featured
-          ? tab("resultados", `${home}/actividades/${data.featured.missionId}`, "Resultados", <ChartI size={21} />)
+          ? tab("resultados", `${base}/actividades/${data.featured.missionId}`, "Resultados", <ChartI size={21} />)
           : tab("biblioteca", "/admin/biblioteca", "Biblioteca", <LibraryI size={21} />)}
 
       {isSuper ? (
