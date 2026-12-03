@@ -330,3 +330,8 @@
     animation: none;
   }
 }
+
+/* El campo ya vive en una barra con su propio marco: sin el contorno global de foco. */
+.bar .input:focus-visible {
+  outline: none !important;
+}
