@@ -20,6 +20,13 @@ interface Props {
   muralBusy: boolean;
 }
 
+// Columnas para que cada obra quede más ancha que alta en el proyector (pantalla apaisada):
+// con pocas, 2 o 3 grandes; con muchas (una sala de 100 en equipos de 2 deja 50) hasta 10.
+function galleryCols(n: number): number {
+  if (n <= 4) return 2;
+  return Math.min(10, Math.ceil(Math.sqrt(n * 1.8)));
+}
+
 export default function GalleryStage({ gallery, teams, pending, onReveal, onFocus, onMural, muralBusy }: Props) {
   const [step, setStep] = useState(0);
   // Solo se recorren las categorías en que alguien votó.
@@ -51,7 +58,7 @@ export default function GalleryStage({ gallery, teams, pending, onReveal, onFocu
             </span>
           </div>
         </div>
-        <ol className={styles.galleryGrid} style={{ "--cols": Math.min(4, Math.max(2, Math.ceil(Math.sqrt(gallery.order.length)))) } as React.CSSProperties}>
+        <ol className={styles.galleryGrid} style={{ "--cols": galleryCols(gallery.order.length) } as React.CSSProperties}>
           {gallery.order.map((id, n) => (
             <li key={id}>
               {gallery.photos.includes(id) ? (
