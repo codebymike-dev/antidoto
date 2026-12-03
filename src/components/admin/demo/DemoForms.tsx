@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, type CSSProperties } from "react";
-import { startActivityDemo, startLiveDemo, type DemoState } from "@/lib/sandbox-actions";
+import { startActivityDemo, startBricksDemo, startLiveDemo, type DemoState } from "@/lib/sandbox-actions";
 import { ARRIVALS, CROWDS, type Arrival, type CrowdKind } from "@/lib/sandbox/crowd";
 import { colors } from "@/lib/theme";
 import { fieldLabel, filledButton } from "@/lib/styles";
@@ -218,6 +218,117 @@ export function ActivityDemoForm({ activities, maxPeople }: { activities: { key:
         <p style={{ margin: "10px 0 0", fontSize: 12.5, color: colors.muted, lineHeight: 1.5 }}>
           Se crea un código de prueba. Los resultados, el informe PDF y los certificados se ven igual que los de una
           empresa real, y tú también puedes jugarla con ese código.
+        </p>
+      </div>
+    </form>
+  );
+}
+
+export interface BrickModeOption {
+  key: string;
+  title: string;
+  description: string;
+  sizes: number[];
+  times: number[];
+  acceptsKit: boolean;
+}
+
+const minutesText = (s: number) => (s % 60 === 0 ? `${s / 60} min` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min`);
+
+export function BricksDemoForm({
+  modes,
+  kits,
+  maxPlayers,
+}: {
+  modes: BrickModeOption[];
+  kits: { key: string; name: string; maxPeople: number }[];
+  maxPlayers: number;
+}) {
+  const [state, action, pending] = useActionState<DemoState, FormData>(startBricksDemo, null);
+  const [modeKey, setModeKey] = useState(modes[0]?.key ?? "");
+  const mode = modes.find((m) => m.key === modeKey) ?? modes[0];
+  const [size, setSize] = useState(mode?.sizes[0] ?? 4);
+  const [time, setTime] = useState(mode?.times[0] ?? 180);
+  const [kit, setKit] = useState("");
+  const [bots, setBots] = useState(16);
+  const [crowd, setCrowd] = useState<CrowdKind>("mixto");
+  const [arrival, setArrival] = useState<Arrival>("goteo");
+  if (!mode) return null;
+
+  const teamSize = mode.sizes.includes(size) ? size : mode.sizes[0];
+  const timeLimit = mode.times.includes(time) ? time : mode.times[0];
+  const usableKits = mode.acceptsKit ? kits.filter((k) => k.maxPeople >= teamSize) : [];
+  const kitValue = usableKits.some((k) => k.key === kit) ? kit : "";
+  const teams = Math.ceil(bots / teamSize);
+
+  return (
+    <form action={action} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <Field label="Modo">
+        <Choices
+          name="mode"
+          options={modes.map((m) => ({ key: m.key, label: m.title }))}
+          value={mode.key}
+          onChange={(k) => setModeKey(k)}
+        />
+        <span style={{ fontSize: 12.5, color: colors.muted, lineHeight: 1.45 }}>{mode.description}</span>
+      </Field>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 14 }}>
+        <Field label="Personas por equipo">
+          <select name="teamSize" value={teamSize} onChange={(e) => setSize(Number(e.target.value))} style={select}>
+            {[...mode.sizes].sort((a, b) => a - b).map((n) => (
+              <option key={n} value={n}>
+                {n} personas
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Duración">
+          <select name="timeLimit" value={timeLimit} onChange={(e) => setTime(Number(e.target.value))} style={select}>
+            {[...mode.times].sort((a, b) => a - b).map((s) => (
+              <option key={s} value={s}>
+                {minutesText(s)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        {usableKits.length > 0 && (
+          <Field label="Piezas">
+            <select name="kit" value={kitValue} onChange={(e) => setKit(e.target.value)} style={select}>
+              <option value="">Todas las piezas</option>
+              {usableKits.map((k) => (
+                <option key={k.key} value={k.key}>
+                  Kit {k.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+      </div>
+      <Field label={`Personas simuladas (máximo ${maxPlayers})`}>
+        <PeopleSlider name="bots" max={maxPlayers} value={bots} onChange={setBots} />
+        <span style={{ fontSize: 12.5, color: colors.muted }}>
+          Quedan {teams} {teams === 1 ? "equipo" : "equipos"} de {teamSize}.
+        </span>
+      </Field>
+      <Field label="Cómo es el grupo">
+        <Choices name="crowd" options={crowdOptions} value={crowd} onChange={setCrowd} />
+      </Field>
+      <Field label="Cómo llegan">
+        <Choices
+          name="arrival"
+          options={(Object.keys(ARRIVALS) as Arrival[]).map((key) => ({ key, label: ARRIVALS[key].label, hint: ARRIVALS[key].hint }))}
+          value={arrival}
+          onChange={setArrival}
+        />
+      </Field>
+      <ErrorLine state={state} />
+      <div>
+        <button type="submit" disabled={pending} className="btn-filled" style={{ ...filledButton, opacity: pending ? 0.7 : 1 }}>
+          {pending ? "Abriendo…" : "Abrir sala de prueba ›"}
+        </button>
+        <p style={{ margin: "10px 0 0", fontSize: 12.5, color: colors.muted, lineHeight: 1.5 }}>
+          Se abre la pantalla del proyector. Cuando hayan entrado, tocas Empezar y los equipos arman sus obras en vivo. Al
+          terminar escriben qué construyeron y votan en la galería. También puedes entrar con tu celular usando el PIN.
         </p>
       </div>
     </form>
