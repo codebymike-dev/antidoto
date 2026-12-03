@@ -32,7 +32,8 @@ export function mainNav(data: SidebarData): NavEntry[] {
   const base = `/admin/empresas/${data.companyId}`;
   const f = data.featured;
   return [
-    { key: "empresa", href: base, label: "Mi empresa", icon: <BuildingI />, letter: "i" },
+    { key: "inicio", href: "/admin", label: "Inicio", icon: <HomeI />, letter: "i" },
+    { key: "empresa", href: base, label: "Mi empresa", icon: <BuildingI />, letter: "e" },
     { key: "actividades", href: `${base}#actividades`, label: "Actividades", icon: <LibraryI />, letter: "a" },
     ...(f ? [{ key: "resultados", href: `${base}/actividades/${f.missionId}`, label: "Resultados", icon: <ChartI />, letter: "r" }] : []),
     { key: "juegos", href: "/admin/juegos", label: "Juegos en vivo", icon: <PlayI />, letter: "j" },
@@ -71,6 +72,7 @@ export function activeKey(pathname: string, data: SidebarData): string {
     if (at("/admin/empresas") || at("/admin/asignar")) return "empresas";
     return "inicio";
   }
+  if (pathname === "/admin") return "inicio";
   if (at("/admin/biblioteca")) return "biblioteca";
   if (at(`/admin/empresas/${data.companyId}/actividades`) || at("/admin/actividades")) return "resultados";
   return "empresa";

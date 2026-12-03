@@ -118,6 +118,19 @@ export class WorldView {
 
     for (const b of world.bricks.values()) this.addInstance(b);
     this.refreshStuds();
+    this.refreshBounds();
+  }
+
+  /**
+   * three calcula la esfera envolvente de un BatchedMesh una sola vez y no la actualiza al
+   * agregar o mover instancias. Si se calculó con la base vacía, todo lo que se arma después
+   * queda "fuera de cámara" y no se dibuja (solo se veían studs y sombras). Se recalcula aquí.
+   */
+  private refreshBounds() {
+    for (const { bodies } of Object.values(this.layers)) {
+      bodies.computeBoundingSphere();
+      if (bodies.boundingBox) bodies.computeBoundingBox();
+    }
   }
 
   /** Matriz de una pieza, con el mismo giro que usa el motor para sus máscaras. */
@@ -178,6 +191,7 @@ export class WorldView {
       }
     }
     this.refreshStuds();
+    this.refreshBounds();
     this.stage.invalidateShadows();
   }
 
