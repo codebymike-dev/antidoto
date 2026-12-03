@@ -1125,6 +1125,18 @@ export const REQUISITOS_FUNCIONALES: Modulo[] = [
         notas: "Tablas nuevas: brick_team_photos, brick_team_hidden, brick_galleries, brick_votes y brick_work_hidden.",
         relacionados: ["RF-956", "RF-955"],
       },
+      {
+        id: "RF-964",
+        titulo: "Modo demo: partidas y actividades con gente simulada",
+        descripcion:
+          "El superadmin abre desde el menú un modo demo para probar sin ensuciar datos reales. Puede abrir una partida en vivo con hasta 100 personas simuladas (grupo atento, mixto o disperso; entran todas a la vez o van llegando) que entran con el PIN, responden a su ritmo, aciertan, fallan, se quedan sin responder o se desconectan, mientras él maneja el proyector como siempre y puede pausarlas o sumar más. También puede crear una actividad de escenas con hasta 300 participantes que llenan su ficha, encuentran riesgos, abandonan o terminan, al instante o en 2, 5 o 15 minutos. Todo vive en una empresa de prueba que no sale en Inicio, Empresas, la biblioteca, los juegos, la campana ni la API del panel, y que se vacía con un botón.",
+        prioridad: "media",
+        estado: "implementado",
+        origen: "src/lib/sandbox/crowd.ts, src/lib/sandbox/sandbox.ts, notSandbox y REAL_CODE en src/lib/scope.ts, /admin/demo, SimPanel en la pantalla del host y /api/demo",
+        verificacion: "crowd.test.mts y scope.test.mts; prueba de punta a punta local con 50 bots en vivo y 80 participantes en una actividad.",
+        notas: "Tablas nuevas: sandbox_company, sandbox_live_sims y sandbox_activity_sims. Las personas simuladas solo avanzan con la pantalla del host o la página del modo demo abierta.",
+        relacionados: ["RF-963"],
+      },
     ],
   },
 ];
