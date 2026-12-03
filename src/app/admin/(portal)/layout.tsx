@@ -27,7 +27,7 @@ export default async function PortalLayout({ children }: { children: React.React
 
   return (
     <AdminShell
-      accountName={user.role === "empresa" ? user.username : "Superadmin"}
+      accountName={user.role === "empresa" ? user.username : "Maria Paula"}
       accountRole={user.role === "empresa" ? "Admin de empresa" : "Acceso total"}
       showDocs={user.role === "super"}
       sidebar={sidebar}

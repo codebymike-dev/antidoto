@@ -546,7 +546,7 @@ function Account({ data, rail, accountName, accountRole, showDocs, onShortcuts }
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useDismiss(box, open, () => setOpen(false));
-  const initial = (data.role === "super" ? "S" : accountName.charAt(0) || "?").toUpperCase();
+  const initial = (accountName.charAt(0) || "?").toUpperCase();
   const avatarStyle = data.role === "empresa" ? { background: data.color, color: data.ink } : undefined;
 
   const menu = open && (
