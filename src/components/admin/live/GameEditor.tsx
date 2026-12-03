@@ -123,7 +123,7 @@ export default function GameEditor({ gameId, archived, readOnlyReason, companies
   const totalSeconds = questions.reduce((s, q) => s + q.timeLimit, 0);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 860 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <Link href="/admin/juegos" style={{ fontSize: 13, color: colors.accentDark, fontWeight: 600 }}>
         ‹ Juegos en vivo
       </Link>

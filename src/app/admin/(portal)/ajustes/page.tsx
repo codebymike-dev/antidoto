@@ -62,7 +62,7 @@ async function LegalTab() {
   const legal = await getLegalTexts();
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20, maxWidth: 640 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {(
         [
           { key: "privacidad", title: "Política de tratamiento de datos", body: legal.privacidad, minHeight: 180 },
@@ -107,7 +107,7 @@ async function LegalTab() {
 async function SupersTab({ user }: { user: AdminUser }) {
   const [users, loginUrl] = await Promise.all([listPortalUsers(null), portalLoginUrl()]);
   return (
-    <div style={{ maxWidth: 680 }}>
+    <div>
       <PortalUsersPanel
         title="Superadmins"
         intro="Tienen acceso total: todas las empresas, la biblioteca, los ajustes y la documentación. Los admins de cada empresa se dan de alta en la página de su empresa."
@@ -125,7 +125,7 @@ async function AuditTab({ user }: { user: AdminUser }) {
   const entries = await listAuditLog(user);
 
   return (
-    <div style={{ background: "#fff", borderRadius: 18, padding: "6px 0", boxShadow: colors.cardShadowSmall, maxWidth: 680 }}>
+    <div style={{ background: "#fff", borderRadius: 18, padding: "6px 0", boxShadow: colors.cardShadowSmall }}>
       {entries.length === 0 && (
         <div style={{ padding: "18px 22px", fontSize: 13.5, color: colors.muted }}>Sin movimientos registrados.</div>
       )}

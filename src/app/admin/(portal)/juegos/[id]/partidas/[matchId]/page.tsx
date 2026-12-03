@@ -36,7 +36,7 @@ export default async function PartidaPage({ params }: { params: Promise<{ id: st
   const { origin } = await publicOrigin();
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20, maxWidth: 980 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <Link href={`/admin/juegos/${match.gameId}`} style={{ fontSize: 13, color: colors.accentDark, fontWeight: 600 }}>
         ‹ {match.gameTitle}
       </Link>

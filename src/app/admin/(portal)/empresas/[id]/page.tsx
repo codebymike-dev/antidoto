@@ -78,7 +78,7 @@ export default async function EmpresaPage({
   const logoBrand = brand ?? { name: company.name, primary: colors.accent, secondary: null, logoUrl: null, logoSurface: "claro" as const };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 22, maxWidth: 980 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
       {isSuper && (
         <Link href="/admin/empresas" style={{ fontSize: 13, color: colors.accentDark, fontWeight: 600 }}>
           ‹ Empresas

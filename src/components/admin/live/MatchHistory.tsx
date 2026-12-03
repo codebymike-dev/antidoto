@@ -8,7 +8,7 @@ import { ArrowRightIcon } from "@/components/icons";
 /** Partidas en vivo y desafíos de este juego, con enlace a su reporte. */
 export default function MatchHistory({ gameId, matches }: { gameId: number; matches: MatchSummary[] }) {
   return (
-    <section style={{ ...card, display: "flex", flexDirection: "column", gap: 12, maxWidth: 860 }}>
+    <section style={{ ...card, display: "flex", flexDirection: "column", gap: 12 }}>
       <h2 style={{ ...calSans, fontSize: 18, margin: 0, color: colors.ink, fontWeight: 400 }}>Partidas y desafíos</h2>
       {matches.length === 0 ? (
         <p style={{ margin: 0, color: colors.muted, fontSize: 13.5 }}>Todavía no hay partidas ni desafíos con este juego.</p>

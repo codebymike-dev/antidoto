@@ -138,8 +138,11 @@ export default function AdminShell({ accountName, accountRole, showDocs, sidebar
           <MobileSearch onClick={() => setPalette(true)} />
           <NotificationsBell notifications={notifications} />
         </div>
-        {live && <LiveStrip live={live} />}
-        {children}
+        {/* Una sola columna centrada para todas las páginas del portal. */}
+        <div className="admin-content">
+          {live && <LiveStrip live={live} />}
+          {children}
+        </div>
       </main>
 
       <MobileBar

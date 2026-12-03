@@ -54,7 +54,7 @@ export default async function AsignarPage({ searchParams }: { searchParams: Prom
   const backHref = preCompany ? `/admin/empresas/${preCompany}` : "/admin/empresas";
 
   return (
-    <div style={{ maxWidth: 760 }}>
+    <div>
       <Link href={backHref} style={{ fontSize: 13, color: colors.accentDark, fontWeight: 600 }}>
         ‹ Volver
       </Link>

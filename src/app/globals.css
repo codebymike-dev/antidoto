@@ -731,6 +731,13 @@ button {
   padding: 28px 40px 40px 28px;
 }
 
+/* Columna de contenido: mismo ancho máximo y centrada en todas las vistas del portal. */
+.admin-content {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+}
+
 .admin-topbar {
   display: flex;
   align-items: center;

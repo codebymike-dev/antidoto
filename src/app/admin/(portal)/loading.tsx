@@ -7,7 +7,7 @@ import { card } from "@/lib/styles";
  */
 export default function PortalLoading() {
   return (
-    <div role="status" aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 22, maxWidth: 980 }}>
+    <div role="status" aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 22 }}>
       <span className="sr-only">Cargando…</span>
       <div aria-hidden style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <span className="skeleton" style={{ width: 260, height: 30 }} />
