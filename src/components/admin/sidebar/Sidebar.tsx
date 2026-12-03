@@ -105,7 +105,7 @@ export default function Sidebar(p: Props) {
         ) : (
           <button type="button" className={s.search} onClick={p.onSearch}>
             <SearchI />
-            <span>{data.role === "super" ? "Buscar o pegar un código" : "Buscar"}</span>
+            <span>{data.role === "super" ? "Buscar o pegar código" : "Buscar"}</span>
             <span className={s.kbds} aria-hidden>
               <kbd className={s.kbd}>Ctrl</kbd>
               <kbd className={s.kbd}>K</kbd>
