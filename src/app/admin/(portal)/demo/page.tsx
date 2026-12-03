@@ -3,12 +3,16 @@ import { requireSuper } from "@/lib/admin-guard";
 import { listGames } from "@/lib/live-games";
 import { MAX_PLAYERS } from "@/lib/live-match";
 import { experienceActivities } from "@/lib/experiences/catalog";
-import { MAX_SIM_PEOPLE, sandboxOverview, type SandboxMatch } from "@/lib/sandbox/sandbox";
+import { MAX_SIM_PEOPLE, sandboxOverview, type SandboxBrickSession, type SandboxMatch } from "@/lib/sandbox/sandbox";
+import { MAX_SESSION_PLAYERS } from "@/lib/brick-session";
+import { modeAcceptsKit, TEAM_MODES } from "@/lib/bricks/team";
+import { KITS } from "@/lib/bricks/kits";
+import { BRICKS_VISIBLE } from "@/lib/bricks/visible";
 import { CROWDS } from "@/lib/sandbox/crowd";
 import { resetDemo } from "@/lib/sandbox-actions";
 import { colors, calSans } from "@/lib/theme";
 import { card, secondaryButton } from "@/lib/styles";
-import { ActivityDemoForm, LiveDemoForm } from "@/components/admin/demo/DemoForms";
+import { ActivityDemoForm, BricksDemoForm, LiveDemoForm } from "@/components/admin/demo/DemoForms";
 import ActivitySimRow from "@/components/admin/demo/ActivitySimRow";
 import ConfirmDeleteButton from "@/components/admin/ConfirmDeleteButton";
 import SavedToast from "@/components/admin/SavedToast";
@@ -66,6 +70,40 @@ function MatchRow({ m }: { m: SandboxMatch }) {
   );
 }
 
+const ROOM_STATUS: Record<SandboxBrickSession["status"], string> = {
+  lobby: "Esperando constructores",
+  building: "Construyendo",
+  finished: "Terminada",
+};
+
+function RoomRow({ r }: { r: SandboxBrickSession }) {
+  const open = r.status !== "finished";
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "14px 0", borderBottom: `1px solid ${colors.accentTint}` }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 700, color: colors.ink }}>
+          <span aria-hidden style={{ width: 8, height: 8, borderRadius: 99, background: open ? DEMO : colors.mutedLight, flexShrink: 0 }} />
+          {r.title}
+        </span>
+        <span style={{ fontSize: 12.5, color: colors.muted }}>
+          {ROOM_STATUS[r.status]} · PIN {r.pin} · {r.players} {r.players === 1 ? "persona" : "personas"} en {r.teams} {r.teams === 1 ? "equipo" : "equipos"}
+          {r.bots !== null && r.crowd && ` · ${r.bots} simuladas, ${CROWDS[r.crowd].label.toLowerCase()}`}
+        </span>
+      </div>
+      <div style={{ display: "flex", gap: 8 }}>
+        <Link href={`/admin/equipos/${r.id}`} className="btn-secondary" style={{ ...secondaryButton, height: 36, display: "inline-flex", alignItems: "center" }}>
+          {open ? "Abrir proyector" : "Ver galería"}
+        </Link>
+        {!open && (
+          <Link href={`/admin/reporte/equipos/${r.id}`} className="btn-secondary" style={{ ...secondaryButton, height: 36, display: "inline-flex", alignItems: "center" }}>
+            Ver reporte
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default async function DemoPage({ searchParams }: { searchParams: Promise<{ creada?: string; vaciado?: string }> }) {
   const user = await requireSuper();
   const { creada, vaciado } = await searchParams;
@@ -76,8 +114,17 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
     name: a.name,
     risks: a.stations.reduce((n, s) => n + s.risks.length, 0),
   }));
-  const { companyId, matches, activities: simActivities } = overview;
-  const empty = !matches.length && !simActivities.length;
+  const { companyId, matches, activities: simActivities, rooms } = overview;
+  const empty = !matches.length && !simActivities.length && !rooms.length;
+  const brickModes = TEAM_MODES.map((m) => ({
+    key: m.key,
+    title: m.title,
+    description: m.description,
+    sizes: m.sizes,
+    times: m.times,
+    acceptsKit: modeAcceptsKit(m),
+  }));
+  const kits = KITS.map((k) => ({ key: k.key, name: k.name, maxPeople: k.maxPeople }));
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
@@ -135,6 +182,19 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
           </div>
           <ActivityDemoForm activities={activities} maxPeople={MAX_SIM_PEOPLE} />
         </section>
+
+        {BRICKS_VISIBLE && (
+          <section style={{ ...card, display: "flex", flexDirection: "column", gap: 16 }}>
+            <div>
+              <h2 style={{ ...calSans, fontSize: 20, fontWeight: 400, margin: "0 0 4px", color: colors.ink }}>Construcción 3D en equipo</h2>
+              <p style={{ margin: 0, fontSize: 13.5, color: colors.muted, lineHeight: 1.5 }}>
+                Bricks Serious Play con equipos que entran con el PIN, arman sus obras pieza por pieza en el proyector,
+                escriben qué construyeron y votan.
+              </p>
+            </div>
+            <BricksDemoForm modes={brickModes} kits={kits} maxPlayers={MAX_SESSION_PLAYERS} />
+          </section>
+        )}
       </div>
 
       {empty ? (
@@ -148,6 +208,14 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
               <SectionTitle title="Partidas de prueba" />
               {matches.map((m) => (
                 <MatchRow key={m.id} m={m} />
+              ))}
+            </section>
+          )}
+          {rooms.length > 0 && (
+            <section style={{ ...card, paddingTop: 18, paddingBottom: 6 }}>
+              <SectionTitle title="Salas de construcción de prueba" />
+              {rooms.map((r) => (
+                <RoomRow key={r.id} r={r} />
               ))}
             </section>
           )}
@@ -178,7 +246,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
             style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "0 4px" }}
           >
             <span style={{ fontSize: 13, color: colors.muted }}>
-              Vaciar borra todas las partidas y actividades de prueba con sus jugadores y respuestas. No toca nada real.
+              Vaciar borra todas las partidas, actividades y salas de prueba con sus jugadores, obras y respuestas. No toca nada real.
             </span>
             <ConfirmDeleteButton confirmLabel="¿Vaciar todo?">Vaciar el modo demo</ConfirmDeleteButton>
           </form>

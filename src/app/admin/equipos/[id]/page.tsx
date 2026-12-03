@@ -6,6 +6,7 @@ import { hostSnapshot } from "@/lib/brick-session";
 import { hostGallery } from "@/lib/brick-gallery";
 import HostShell from "@/components/bricks/team/HostShell";
 import { BRICKS_VISIBLE } from "@/lib/bricks/visible";
+import { brickSimInfo } from "@/lib/sandbox/sandbox";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export default async function EquiposPage({ params }: { params: Promise<{ id: st
       initial={{ session: res.session, teams: res.teams, ablyMessages: res.ablyMessages, gallery: await hostGallery(res.session.id, res.teams) }}
       joinHost={host}
       joinUrl={`${origin}/construir?pin=${res.session.pin}`}
+      sim={user.role === "super" ? await brickSimInfo(res.session.id) : null}
     />
   );
 }

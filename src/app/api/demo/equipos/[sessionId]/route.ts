@@ -6,7 +6,7 @@ import { addBrickBots, brickSimTick, setBrickSimPaused } from "@/lib/sandbox/san
  * cada segundo ("tick") para que entren, construyan, escriban y voten. Sin proyector abierto,
  * nadie se mueve.
  */
-export async function POST(request: Request, ctx: RouteContext<"/api/demo/equipos/[sessionId]">) {
+export async function POST(request: Request, ctx: { params: Promise<{ sessionId: string }> }) {
   const user = await requireHost(request);
   if (user instanceof Response) return user;
   if (user.role !== "super") return fail("Solo el superadmin usa el modo demo.", 403);

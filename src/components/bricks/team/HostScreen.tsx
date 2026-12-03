@@ -21,6 +21,8 @@ import { downloadBlob, drawMural, toJpeg } from "../mural";
 import { CityView } from "./city";
 import GalleryStage from "./GalleryStage";
 import styles from "./host.module.css";
+import BrickSimPanel from "./BrickSimPanel";
+import type { Arrival, CrowdKind } from "@/lib/sandbox/crowd";
 
 interface Snapshot {
   session: SessionView;
@@ -33,6 +35,8 @@ interface Props {
   initial: Snapshot;
   joinHost: string;
   joinUrl: string;
+  /** Modo demo: la sala tiene constructores simulados que esta pantalla pone en marcha. */
+  sim?: { bots: number; crowd: CrowdKind; arrival: Arrival } | null;
 }
 
 const TOUR_MS = 7000;
@@ -47,7 +51,7 @@ function minutesLabel(seconds: number): string {
   return `${seconds % 60 === 0 ? seconds / 60 : formatClock(seconds * 1000)} min`;
 }
 
-export default function HostScreen({ initial, joinHost, joinUrl }: Props) {
+export default function HostScreen({ initial, joinHost, joinUrl, sim = null }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cityRef = useRef<CityView | null>(null);
   const queues = useRef(new Map<number, SeqQueue>());
@@ -374,6 +378,7 @@ export default function HostScreen({ initial, joinHost, joinUrl }: Props) {
       <div className={styles.stage}>
         <canvas ref={canvasRef} className={styles.canvas} />
       </div>
+      {sim && <BrickSimPanel sessionId={session.id} initial={sim} />}
 
       <header className={styles.top}>
         <Link href="/admin/biblioteca/construccion" className={styles.back}>
