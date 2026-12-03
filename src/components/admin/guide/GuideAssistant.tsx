@@ -10,7 +10,10 @@ import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { guidesFor, resolveStep, startStep, stepHref, stepMatches, type Guide, type GuideRole } from "@/lib/admin-guides";
 import { CheckIcon } from "@/components/icons";
+import { connector } from "@/lib/guide-geometry";
 import { guidePanelStore, guideStore } from "./guide-store";
+import GuideScene, { buttonLabel } from "./GuideScene";
+import GuideGlyph from "./GuideGlyph";
 import styles from "./guide.module.css";
 import side from "../sidebar/sidebar.module.css";
 
@@ -30,6 +33,8 @@ export default function GuideAssistant({ role, companyId, variant = "sidebar" }:
   const panel = useSyncExternalStore(guidePanelStore.subscribe, guidePanelStore.get, guidePanelStore.server);
   const panelOpen = panel.open;
   const launcher = useRef<HTMLButtonElement>(null);
+  // Guía recién terminada: se muestra el pase sellado antes de volver al portal.
+  const [sealed, setSealed] = useState<string | null>(null);
 
   const guide = state.active ? (guides.find((g) => g.id === state.active!.id) ?? null) : null;
   const stored = guide ? Math.min(state.active!.step, guide.steps.length - 1) : 0;
@@ -49,6 +54,11 @@ export default function GuideAssistant({ role, companyId, variant = "sidebar" }:
     const step = g.steps[first];
     const href = stepHref(step, companyId);
     if (!stepMatches(step, pathname) && href) router.push(href);
+  }
+
+  function finishGuide() {
+    if (guide) setSealed(guide.id);
+    guideStore.finish(true);
   }
 
   function openPanel() {
@@ -118,6 +128,24 @@ export default function GuideAssistant({ role, companyId, variant = "sidebar" }:
             pathname={pathname}
             companyId={companyId}
             onGo={(href) => router.push(href)}
+            onFinish={finishGuide}
+          />,
+          document.body,
+        )}
+      {sealed &&
+        createPortal(
+          <SealedPass
+            guides={guides}
+            id={sealed}
+            done={state.done}
+            onNext={(g) => {
+              setSealed(null);
+              start(g);
+            }}
+            onClose={() => {
+              setSealed(null);
+              launcher.current?.focus();
+            }}
           />,
           document.body,
         )}
