@@ -181,13 +181,3 @@ export function KeyIcon() {
     </svg>
   );
 }
-
-export function FlaskIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-      <path d="M9 3h6" />
-      <path d="M10 3v6.5L4.6 18.2A2 2 0 006.3 21h11.4a2 2 0 001.7-2.8L14 9.5V3" />
-      <path d="M7.5 15h9" />
-    </svg>
-  );
-}

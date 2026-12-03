@@ -191,3 +191,8 @@ export const ShareI = ({ size = 22 }: P) => (
     <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
   </Svg>
 );
+export const FlaskI = ({ size }: P) => (
+  <Svg size={size}>
+    <path d="M9 3h6M10 3v6.5L4.6 18.2A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.7-2.8L14 9.5V3M7.5 15h9" />
+  </Svg>
+);

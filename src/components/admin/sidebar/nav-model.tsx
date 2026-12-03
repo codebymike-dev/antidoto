@@ -4,7 +4,7 @@
 import type { ReactNode } from "react";
 import { BRICKS_VISIBLE } from "@/lib/bricks/visible";
 import type { SidebarData } from "@/lib/sidebar-types";
-import { BricksI, BuildingI, ChartI, HomeI, LibraryI, PlayI, ReportI } from "./icons";
+import { BricksI, BuildingI, ChartI, FlaskI, HomeI, LibraryI, PlayI, ReportI } from "./icons";
 
 export interface NavEntry {
   key: string;
@@ -25,6 +25,8 @@ export function mainNav(data: SidebarData): NavEntry[] {
       { key: "biblioteca", href: "/admin/biblioteca", label: "Biblioteca", icon: <LibraryI />, letter: "b" },
       { key: "juegos", href: "/admin/juegos", label: "Juegos en vivo", icon: <PlayI />, letter: "j" },
       ...(BRICKS_VISIBLE ? [{ key: "obras", href: "/admin/obras", label: "Obras", icon: <BricksI />, letter: "o" }] : []),
+      // Pruebas con gente simulada; lo de aquí no sale en ningún listado real.
+      { key: "demo", href: "/admin/demo", label: "Modo demo", icon: <FlaskI />, letter: "m" },
     ];
   }
   const base = `/admin/empresas/${data.companyId}`;
@@ -62,6 +64,7 @@ export function activeKey(pathname: string, data: SidebarData): string {
   if (at("/admin/cuenta")) return "cuenta";
   if (at("/admin/docs")) return "docs";
   if (at("/admin/ajustes")) return "ajustes";
+  if (at("/admin/demo")) return "demo";
   if (data.role === "super") {
     // Los resultados de una actividad en todas las empresas se abren desde la biblioteca.
     if (at("/admin/biblioteca") || at("/admin/actividades")) return "biblioteca";
