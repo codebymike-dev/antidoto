@@ -1,0 +1,1114 @@
+/*
+ * Escenas animadas del globo de la guía (pedido del 2026-12-02). Todas duran 4 s y siguen el mismo
+ * ritmo: el cursor aparece, actúa al 38 % y el resultado se confirma hasta el 92 %; luego se repite.
+ * El estilo base de cada pieza es su estado FINAL: con movimiento reducido se apagan las
+ * animaciones y queda una imagen fija que igual explica el paso.
+ */
+
+.stage {
+  position: relative;
+  flex: none;
+  height: 132px;
+  border-radius: 12px;
+  background: #eef9fd;
+  overflow: hidden;
+}
+
+/* El dibujo mide 324 px y se centra: en un celular angosto se recortan solo los bordes. */
+.inner {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 324px;
+  margin-left: -162px;
+}
+
+.abs {
+  position: absolute;
+}
+
+.card {
+  position: absolute;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(12, 92, 125, 0.13);
+  box-sizing: border-box;
+}
+
+.ln {
+  display: block;
+  height: 7px;
+  border-radius: 4px;
+  background: #e3f6fc;
+}
+
+.label {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 600;
+  color: #4e6872;
+}
+
+.cal {
+  font-family: "Cal Sans", sans-serif;
+  font-weight: 400;
+}
+
+.chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chipOk {
+  background: #dff3e7;
+  color: #1a5e37;
+}
+
+.chipInk {
+  background: #0c5c7d;
+  color: #fff;
+}
+
+.tile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: #0f181d;
+  color: #fff;
+}
+
+.tile::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.flips {
+  display: flex;
+  gap: 5px;
+  perspective: 260px;
+}
+
+.btn {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  max-width: 180px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: #0f181d;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+}
+
+.btnBrand {
+  background: linear-gradient(135deg, #3bc8f3, #1c99ca);
+}
+
+/* --- Piezas comunes: cursor, onda del toque, check ----------------------------------------- */
+
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  margin: -3px 0 0 -5px;
+  filter: drop-shadow(0 3px 5px rgba(15, 24, 29, 0.25));
+  animation: cursor 4s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+}
+
+@keyframes cursor {
+  0% {
+    transform: translate(var(--sx), var(--sy));
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  32% {
+    transform: translate(var(--x), var(--y));
+  }
+  38% {
+    transform: translate(var(--x), var(--y)) scale(0.8);
+  }
+  44%,
+  78% {
+    transform: translate(var(--x), var(--y)) scale(1);
+    opacity: 1;
+  }
+  88%,
+  100% {
+    transform: translate(var(--x), var(--y));
+    opacity: 0;
+  }
+}
+
+.ripple {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  background: rgba(59, 200, 243, 0.45);
+  animation: ripple 4s infinite;
+}
+
+@keyframes ripple {
+  0%,
+  37% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  39% {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  60%,
+  100% {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+.press {
+  animation: press 4s infinite;
+}
+
+@keyframes press {
+  0%,
+  35%,
+  45%,
+  100% {
+    transform: none;
+  }
+  39% {
+    transform: scale(0.93);
+  }
+}
+
+/* Aparece después del toque y se va antes de repetir. */
+.after {
+  animation: after 4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite backwards;
+}
+
+@keyframes after {
+  0%,
+  44% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  52%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+.late {
+  animation: late 4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite backwards;
+}
+
+@keyframes late {
+  0%,
+  62% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* Entra con el resto de la escena, al principio. */
+.early {
+  animation: early 4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite backwards;
+}
+
+@keyframes early {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  20%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* Se dibuja un trazo (check, marco). Requiere pathLength="1". */
+.stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: stroke 4s infinite;
+}
+
+@keyframes stroke {
+  0%,
+  44% {
+    stroke-dashoffset: 1;
+  }
+  58%,
+  92% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Texto que se escribe: se destapa de izquierda a derecha a saltos. */
+.type {
+  animation: type 4s steps(14) infinite backwards;
+}
+
+@keyframes type {
+  0%,
+  12% {
+    clip-path: inset(0 100% 0 0);
+  }
+  48%,
+  92% {
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+.typeLate {
+  animation: typeLate 4s steps(12) infinite backwards;
+}
+
+@keyframes typeLate {
+  0%,
+  40% {
+    clip-path: inset(0 100% 0 0);
+  }
+  66%,
+  92% {
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: #1c99ca;
+  animation: caret 0.8s steps(1) infinite;
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Letras de tablero de salidas que giran una tras otra. */
+.flip {
+  animation: flip 4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite backwards;
+}
+
+@keyframes flip {
+  0%,
+  40% {
+    transform: rotateX(-90deg);
+    opacity: 0;
+  }
+  48%,
+  92% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+.flipEarly {
+  animation: flipEarly 4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite backwards;
+}
+
+@keyframes flipEarly {
+  0%,
+  6% {
+    transform: rotateX(-90deg);
+    opacity: 0;
+  }
+  16%,
+  92% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+/* Barras que crecen. */
+.grow {
+  transform-origin: bottom;
+  animation: grow 4s cubic-bezier(0.22, 1, 0.36, 1) infinite backwards;
+}
+
+@keyframes grow {
+  0%,
+  6% {
+    transform: scaleY(0.06);
+  }
+  34%,
+  92% {
+    transform: none;
+  }
+  100% {
+    transform: scaleY(0.06);
+  }
+}
+
+.fill {
+  transform-origin: left;
+  animation: fill 4s cubic-bezier(0.22, 1, 0.36, 1) infinite backwards;
+}
+
+@keyframes fill {
+  0%,
+  8% {
+    transform: scaleX(0.04);
+  }
+  60%,
+  92% {
+    transform: none;
+  }
+  100% {
+    transform: scaleX(0.04);
+  }
+}
+
+.pop {
+  animation: pop 4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite backwards;
+}
+
+@keyframes pop {
+  0%,
+  28% {
+    transform: scale(0);
+  }
+  36%,
+  92% {
+    transform: none;
+  }
+  100% {
+    transform: scale(0);
+  }
+}
+
+/* --- Animaciones propias de cada escena ------------------------------------------------------ */
+
+.sheet {
+  animation: sheet 4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes sheet {
+  0%,
+  42% {
+    transform: translateX(150px);
+  }
+  56%,
+  88% {
+    transform: none;
+  }
+  100% {
+    transform: translateX(150px);
+  }
+}
+
+.drop {
+  animation: drop 4s cubic-bezier(0.34, 1.5, 0.64, 1) infinite;
+}
+
+@keyframes drop {
+  0%,
+  8% {
+    transform: translateY(-90px) rotate(-12deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  30%,
+  92% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.chipIn {
+  animation: chipIn 4s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+}
+
+@keyframes chipIn {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  8% {
+    opacity: 1;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translate(16px, 52px) scale(0.92);
+  }
+  34%,
+  100% {
+    opacity: 0;
+    transform: translate(16px, 52px) scale(0.92);
+  }
+}
+
+.fadeIn {
+  animation: fadeIn 4s infinite backwards;
+}
+
+@keyframes fadeIn {
+  0%,
+  32% {
+    opacity: 0;
+  }
+  38%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.ring {
+  animation: ring 4s infinite;
+}
+
+@keyframes ring {
+  0%,
+  32% {
+    border-color: #cfe6ee;
+  }
+  36%,
+  92% {
+    border-color: #3bc8f3;
+  }
+  100% {
+    border-color: #cfe6ee;
+  }
+}
+
+.picked {
+  transform: translateY(-4px);
+  box-shadow:
+    0 0 0 2.5px #3bc8f3,
+    0 10px 18px rgba(12, 92, 125, 0.18);
+  animation: picked 4s infinite;
+}
+
+@keyframes picked {
+  0%,
+  38% {
+    transform: none;
+    box-shadow: 0 8px 20px rgba(12, 92, 125, 0.13);
+  }
+  44%,
+  92% {
+    transform: translateY(-4px);
+    box-shadow:
+      0 0 0 2.5px #3bc8f3,
+      0 10px 18px rgba(12, 92, 125, 0.18);
+  }
+  100% {
+    transform: none;
+    box-shadow: 0 8px 20px rgba(12, 92, 125, 0.13);
+  }
+}
+
+.dim {
+  opacity: 0.45;
+  animation: dim 4s infinite;
+}
+
+@keyframes dim {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  46%,
+  92% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.dot {
+  background: #1c99ca;
+  animation: dot 4s infinite backwards;
+}
+
+@keyframes dot {
+  0%,
+  46% {
+    background: #fff;
+  }
+  52%,
+  92% {
+    background: #1c99ca;
+  }
+  100% {
+    background: #fff;
+  }
+}
+
+.day {
+  background: #1c99ca;
+  color: #fff;
+  animation: day 4s infinite;
+}
+
+@keyframes day {
+  0%,
+  38% {
+    background: #fff;
+    color: #3c5560;
+  }
+  42%,
+  92% {
+    background: #1c99ca;
+    color: #fff;
+  }
+  100% {
+    background: #fff;
+    color: #3c5560;
+  }
+}
+
+.tint {
+  background: #7a4fd0;
+  animation: tint 4s infinite;
+}
+
+@keyframes tint {
+  0%,
+  40% {
+    background: #1c99ca;
+  }
+  50%,
+  92% {
+    background: #7a4fd0;
+  }
+  100% {
+    background: #1c99ca;
+  }
+}
+
+.tintSoft {
+  background: #efe7fb;
+  color: #5a34a8;
+  animation: tintSoft 4s infinite;
+}
+
+@keyframes tintSoft {
+  0%,
+  40% {
+    background: #e3f6fc;
+    color: #0c5c7d;
+  }
+  50%,
+  92% {
+    background: #efe7fb;
+    color: #5a34a8;
+  }
+  100% {
+    background: #e3f6fc;
+    color: #0c5c7d;
+  }
+}
+
+.swatchPick {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 5px #0f181d;
+  animation: swatchPick 4s infinite;
+}
+
+@keyframes swatchPick {
+  0%,
+  34% {
+    box-shadow: 0 0 0 0 #0f181d;
+  }
+  40%,
+  92% {
+    box-shadow:
+      0 0 0 3px #fff,
+      0 0 0 5px #0f181d;
+  }
+  100% {
+    box-shadow: 0 0 0 0 #0f181d;
+  }
+}
+
+.fly {
+  opacity: 0;
+  animation: fly 4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes fly {
+  0%,
+  40% {
+    opacity: 0;
+    transform: none;
+  }
+  44% {
+    opacity: 1;
+    transform: none;
+  }
+  56% {
+    transform: translate(94px, -32px);
+  }
+  68% {
+    opacity: 1;
+    transform: translate(172px, 0) scale(0.8);
+  }
+  72%,
+  100% {
+    opacity: 0;
+    transform: translate(172px, 0) scale(0.8);
+  }
+}
+
+.phoneIn {
+  animation: phoneIn 4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes phoneIn {
+  0%,
+  8% {
+    transform: translate(80px, 50px) rotate(10deg);
+    opacity: 0;
+  }
+  30%,
+  92% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.scan {
+  opacity: 0;
+  animation: scan 4s ease-in-out infinite;
+}
+
+@keyframes scan {
+  0%,
+  32% {
+    transform: none;
+    opacity: 0;
+  }
+  36% {
+    opacity: 1;
+  }
+  44% {
+    transform: translateY(40px);
+  }
+  52% {
+    transform: none;
+  }
+  58% {
+    opacity: 1;
+  }
+  62%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.beam {
+  opacity: 0;
+  animation: beam 4s infinite;
+}
+
+@keyframes beam {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  36%,
+  58% {
+    opacity: 0.55;
+  }
+  64%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.slideHi {
+  animation: slideHi 4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes slideHi {
+  0%,
+  20% {
+    transform: none;
+  }
+  30%,
+  50% {
+    transform: translateY(26px);
+  }
+  60%,
+  92% {
+    transform: translateY(52px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.paused {
+  background: #e8a33a;
+  animation: paused 4s infinite;
+}
+
+@keyframes paused {
+  0%,
+  24% {
+    background: #1f8a4c;
+  }
+  28%,
+  100% {
+    background: #e8a33a;
+  }
+}
+
+.live {
+  animation: live 1.2s ease-in-out infinite;
+}
+
+@keyframes live {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.brick {
+  animation: brick 4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite backwards;
+}
+
+@keyframes brick {
+  0%,
+  10% {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+  18%,
+  92% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.certUp {
+  animation: certUp 4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes certUp {
+  0%,
+  40% {
+    transform: translateY(60px);
+    opacity: 0;
+  }
+  54%,
+  92% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.seal {
+  transform: rotate(-10deg);
+  animation: seal 4s cubic-bezier(0.34, 1.4, 0.64, 1) infinite backwards;
+}
+
+@keyframes seal {
+  0%,
+  60% {
+    transform: rotate(-10deg) scale(2.2);
+    opacity: 0;
+  }
+  68%,
+  92% {
+    transform: rotate(-10deg);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-10deg);
+    opacity: 0;
+  }
+}
+
+.docDrop {
+  animation: docDrop 4s cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
+}
+
+@keyframes docDrop {
+  0%,
+  46% {
+    transform: translateY(-70px);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  62%,
+  92% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.chipMove {
+  animation: chipMove 4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes chipMove {
+  0%,
+  36% {
+    transform: none;
+  }
+  44%,
+  92% {
+    transform: translateX(var(--to));
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.out {
+  opacity: 0.2;
+  transform: scale(0.94);
+  animation: out 4s infinite;
+}
+
+@keyframes out {
+  0%,
+  40% {
+    opacity: 1;
+    transform: none;
+  }
+  48%,
+  92% {
+    opacity: 0.2;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.window {
+  animation: window 4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes window {
+  0%,
+  40% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  50%,
+  92% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.walk {
+  animation: walk 4s steps(6) infinite;
+}
+
+@keyframes walk {
+  0%,
+  50% {
+    transform: none;
+  }
+  90%,
+  100% {
+    transform: translateX(60px);
+  }
+}
+
+.strike {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  text-decoration-color: #e0553b;
+  opacity: 0;
+  animation: strike 4s infinite;
+}
+
+@keyframes strike {
+  0%,
+  18% {
+    text-decoration-color: transparent;
+    opacity: 1;
+  }
+  28% {
+    text-decoration-color: #e0553b;
+    opacity: 1;
+  }
+  36%,
+  100% {
+    text-decoration-color: #e0553b;
+    opacity: 0;
+  }
+}
+
+.stack {
+  animation: stack 4s cubic-bezier(0.22, 1, 0.36, 1) infinite backwards;
+}
+
+@keyframes stack {
+  0%,
+  8% {
+    transform: translateX(120px);
+    opacity: 0;
+  }
+  24%,
+  92% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.timer {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0.85;
+  animation: timer 4s linear infinite;
+}
+
+@keyframes timer {
+  0%,
+  30% {
+    stroke-dashoffset: 0;
+  }
+  92% {
+    stroke-dashoffset: 0.85;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.userIn {
+  animation: early 4s cubic-bezier(0.22, 1, 0.36, 1) infinite backwards;
+}
+
+.fade {
+  opacity: 0.28;
+  animation: fade 4s infinite;
+}
+
+@keyframes fade {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  60%,
+  92% {
+    opacity: 0.28;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Movimiento reducido: imagen fija con el resultado. Se ocultan las piezas de paso. */
+@media (prefers-reduced-motion: reduce) {
+  .stage *,
+  .stage *::after {
+    animation: none !important;
+  }
+
+  .cursor,
+  .ripple,
+  .transient,
+  .scan,
+  .beam,
+  .fly {
+    display: none;
+  }
+}
