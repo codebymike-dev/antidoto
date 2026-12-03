@@ -21,6 +21,19 @@ import { getExperience, seriesEntry } from "../experiences/catalog";
 import { riskTexts, score } from "../experiences/texts";
 import { DEFAULT_CARGOS } from "../profile";
 import {
+  applyOps,
+  hostSnapshot,
+  joinSession,
+  launchSession,
+  MAX_SESSION_PLAYERS,
+  type BrickSessionStatus,
+} from "../brick-session";
+import { castVote, saveTeamArgument } from "../brick-gallery";
+import { canBuildPhone, getTeamMode, phoneBuilder, phoneRound, relayTurn } from "../bricks/team";
+import { getKit, kitStock } from "../bricks/kits";
+import { GALLERY_CATEGORIES } from "../bricks/gallery";
+import { simArgument, simVote, teamPlan, type PlanStep } from "./builders";
+import {
   activityPersonas,
   elapsedFraction,
   hasEntered,
@@ -28,6 +41,8 @@ import {
   planLiveAnswer,
   planRiskAnswer,
   risksDoneAt,
+  CROWDS,
+  chance,
   type Arrival,
   type CrowdKind,
 } from "./crowd";
@@ -481,6 +496,254 @@ export async function setActivitySimPaused(codeId: number, paused: boolean): Pro
   return { ok: true };
 }
 
+// --- Construcción en equipo (Bricks Serious Play) con constructores simulados ----------------
+
+interface BrickSimRow {
+  session_id: number;
+  bots: number;
+  crowd: CrowdKind;
+  arrival: Arrival;
+  seed: number;
+  started_ms: number;
+  paused_ms: number | null;
+}
+
+export interface BrickSimStatus {
+  bots: number;
+  joined: number;
+  crowd: CrowdKind;
+  arrival: Arrival;
+  paused: boolean;
+  status: BrickSessionStatus;
+}
+
+async function getBrickSim(sessionId: number): Promise<BrickSimRow | null> {
+  const row = await one<BrickSimRow>("SELECT * FROM sandbox_brick_sims WHERE session_id = ?", [sessionId]);
+  return row
+    ? {
+        ...row,
+        session_id: Number(row.session_id),
+        bots: Number(row.bots),
+        seed: Number(row.seed),
+        started_ms: Number(row.started_ms),
+        paused_ms: row.paused_ms === null ? null : Number(row.paused_ms),
+      }
+    : null;
+}
+
+/** Configuración de la simulación de una sala, o null si no es del modo demo. */
+export async function brickSimInfo(sessionId: number): Promise<{ bots: number; crowd: CrowdKind; arrival: Arrival } | null> {
+  const sim = await getBrickSim(sessionId);
+  return sim ? { bots: sim.bots, crowd: sim.crowd, arrival: sim.arrival } : null;
+}
+
+export async function createBrickSim(
+  user: AdminUser,
+  input: { mode: string; teamSize: number; timeLimit: number; kit: string | null; bots: number; crowd: CrowdKind; arrival: Arrival }
+): Promise<Result<{ sessionId: number }>> {
+  const bots = Math.round(input.bots);
+  if (!Number.isInteger(bots) || bots < 1 || bots > MAX_SESSION_PLAYERS) return err(`Entre 1 y ${MAX_SESSION_PLAYERS} personas.`);
+  const companyId = await ensureSandboxCompany();
+  const res = await launchSession(user, {
+    mode: input.mode,
+    teamSize: input.teamSize,
+    timeLimit: input.timeLimit,
+    kit: input.kit ?? undefined,
+    companyId,
+  });
+  if (!res.ok) return res;
+  await run("INSERT INTO sandbox_brick_sims (session_id, bots, crowd, arrival, seed, started_ms) VALUES (?, ?, ?, ?, ?, ?)", [
+    res.id,
+    bots,
+    input.crowd,
+    input.arrival,
+    randomInt(1, 2 ** 31),
+    Date.now(),
+  ]);
+  return { ok: true, sessionId: res.id };
+}
+
+/** Qué tanto del plan lleva un equipo según el tiempo que corrió (0..1) y cómo es el grupo. */
+function buildReach(crowd: CrowdKind, e: number, variation: number): number {
+  const curve = { atento: [0.03, 0.7, 1], mixto: [0.05, 0.85, 0.95], disperso: [0.1, 0.95, 0.7] }[crowd];
+  const [delay, span, cap] = curve;
+  return Math.min(1, Math.max(0, (e - delay) / (span * (0.85 + 0.3 * variation)))) * cap;
+}
+
+/** Máximo de piezas que pone un equipo por paso: así el proyector las ve crecer y no aparecer de golpe. */
+const OPS_PER_TEAM_TICK = 5;
+const JOINS_PER_TICK = 12;
+const VOTES_PER_TICK = 40;
+
+/**
+ * Un paso de la sala simulada: entran los constructores a los que ya les tocaba, cada equipo
+ * pone las piezas que le corresponden a esta altura del tiempo y, al terminar, escriben su
+ * argumentación y votan en la galería. Lo pide el proyector cada segundo mientras está abierto.
+ * Pasa por las mismas funciones que un celular (joinSession, applyOps, castVote): lo que el
+ * proyector ve es exactamente lo que vería con gente de verdad.
+ */
+export async function brickSimTick(sessionId: number, user: AdminUser): Promise<Result<{ sim: BrickSimStatus }>> {
+  const [sim, snap] = await Promise.all([getBrickSim(sessionId), hostSnapshot(sessionId, user)]);
+  if (!sim || !snap.ok) return err("Esta sala no tiene simulación.", 404);
+  const { session } = snap;
+  let teams = snap.teams;
+
+  const simRows = async () =>
+    all<{ id: string; team_id: number; slot: number }>("SELECT id, team_id, slot FROM brick_players WHERE session_id = ? AND id LIKE 'sim%'", [session.id]);
+  let rows = await simRows();
+  const status = (): Result<{ sim: BrickSimStatus }> => ({
+    ok: true,
+    sim: { bots: sim.bots, joined: rows.length, crowd: sim.crowd, arrival: sim.arrival, paused: sim.paused_ms !== null, status: session.status },
+  });
+  if (sim.paused_ms !== null) return status();
+
+  const now = Date.now();
+  const personas = livePersonas(sim.seed, sim.bots, sim.crowd, sim.arrival, 0);
+
+  // --- Llegadas (en el lobby y, los que llegan tarde, ya construyendo)
+  if (session.status !== "finished") {
+    const present = new Set(rows.map((r) => simIndex(r.id)));
+    const due = personas.filter((p) => !present.has(p.index) && now >= sim.started_ms + p.joinDelayMs).slice(0, JOINS_PER_TICK);
+    for (const p of due) {
+      const id = simId(p.index);
+      for (const nickname of [p.nickname, `${p.nickname} ${p.index + 2}`, `Persona ${p.index + 1}`]) {
+        const res = await joinSession({ pin: session.pin, nickname, acceptedPolicy: true, currentPlayerId: null, simPlayerId: id });
+        if (res.ok || !/apodo|caracteres|nombre/i.test(res.error)) break;
+      }
+    }
+    if (due.length) {
+      rows = await simRows();
+      const fresh = await hostSnapshot(sessionId, user);
+      if (fresh.ok) teams = fresh.teams;
+    }
+  }
+
+  // --- Construcción
+  if (session.status === "building" && session.startedMs !== null) {
+    const mode = getTeamMode(session.mode)!;
+    const kit = session.kit ? getKit(session.kit.key) : null;
+    const e = Math.max(0, (now - session.startedMs) / (session.timeLimit * 1000));
+    const round = phoneRound(session.startedMs, session.timeLimit, now);
+    const skillRange = CROWDS[sim.crowd].skill;
+
+    await Promise.all(
+      teams.map(async (team) => {
+        const bots = rows.filter((r) => Number(r.team_id) === team.id).map((r) => ({ id: r.id, slot: Number(r.slot) }));
+        if (!bots.length) return;
+        const plan = teamPlan({
+          play: mode.play,
+          base: session.base,
+          teamSize: session.teamSize,
+          position: team.position,
+          seed: sim.seed,
+          maxPieces: session.maxPieces,
+          stock: kit ? kitStock(kit) : null,
+          skill: skillRange[0] + chance(sim.seed, "tskill", team.position) * (skillRange[1] - skillRange[0]),
+        });
+        const have = new Set(team.bricks.map((b) => b.id));
+        const variation = (salt: string | number) => chance(sim.seed, "tv", team.position, salt);
+        const take = (group: PlanStep[], reach: number) => group.slice(0, Math.floor(group.length * reach)).filter((st) => !have.has(st.brick.id));
+        const slots = team.members.map((m) => m.slot);
+        const bySlot = (slot: number | null) => bots.find((b) => b.slot === slot) ?? null;
+
+        // Qué toca poner ahora y quién lo pone.
+        const work: { by: string; step: PlanStep }[] = [];
+        if (mode.play === "parcelas") {
+          for (const b of bots) {
+            const quits = chance(sim.seed, "quit", team.position, b.slot) < CROWDS[sim.crowd].drop;
+            const reach = Math.min(quits ? 0.4 : 1, buildReach(sim.crowd, e, variation(b.slot)));
+            for (const step of take(plan.filter((st) => st.slot === b.slot), reach)) work.push({ by: b.id, step });
+          }
+        } else if (mode.play === "telefono") {
+          const builder = bySlot(phoneBuilder(round)) ?? bots.find((b) => canBuildPhone(b.slot, round, slots)) ?? null;
+          const eRound = (e - round * 0.5) / 0.5;
+          if (builder) for (const step of take(plan.filter((st) => st.round === round), buildReach(sim.crowd, eRound, variation(round)))) work.push({ by: builder.id, step });
+        } else {
+          // Juntos y relevo: en el relevo solo pone quien tiene el turno (si es simulado).
+          const turn = mode.play === "relevo" ? bySlot(relayTurn(slots, session.startedMs!, now).slot) : null;
+          if (mode.play === "relevo" && !turn) return;
+          const early = plan.filter((st) => !st.late);
+          const late = plan.filter((st) => st.late);
+          const steps = [
+            ...take(early, buildReach(sim.crowd, mode.play === "relevo" ? e * 1.6 : e, variation("e"))),
+            ...(e >= 0.5 ? take(late, buildReach(sim.crowd, (e - 0.5) * 2.2, variation("l"))) : []),
+          ];
+          steps.forEach((step, k) => work.push({ by: turn?.id ?? bots[(team.position + k + Math.floor(now / 4000)) % bots.length].id, step }));
+        }
+
+        // Pocas por paso y agrupadas por persona, en el orden del plan (lo de abajo primero).
+        const batch = work.slice(0, OPS_PER_TEAM_TICK);
+        const byPlayer = new Map<string, PlanStep[]>();
+        for (const w of batch) byPlayer.set(w.by, [...(byPlayer.get(w.by) ?? []), w.step]);
+        for (const [playerId, steps] of byPlayer) await applyOps(playerId, steps.map((st) => ({ t: "add", brick: st.brick })));
+      })
+    );
+  }
+
+  // --- Al terminar: argumentación y votos
+  if (session.status === "finished" && session.endsMs !== null) {
+    const mode = getTeamMode(session.mode)!;
+    const argued = new Set(
+      (await all<{ team_id: number }>("SELECT a.team_id FROM brick_team_arguments a JOIN brick_teams t ON t.id = a.team_id WHERE t.session_id = ?", [session.id])).map((r) =>
+        Number(r.team_id)
+      )
+    );
+    for (const team of teams) {
+      if (argued.has(team.id) || !team.bricks.length) continue;
+      const writer = rows.find((r) => Number(r.team_id) === team.id);
+      if (!writer || now < session.endsMs + 12_000 + chance(sim.seed, "argAt", team.position) * 40_000) continue;
+      await saveTeamArgument(writer.id, simArgument(mode.play, sim.seed, team.position));
+    }
+
+    const gallery = await one<{ status: string; secs: number }>(
+      "SELECT status, (julianday('now') - julianday(opened_at)) * 86400 AS secs FROM brick_galleries WHERE session_id = ?",
+      [session.id]
+    );
+    if (gallery?.status === "voting") {
+      const secs = Number(gallery.secs);
+      const voted = new Set(
+        (await all<{ player_id: string; category: string }>("SELECT player_id, category FROM brick_votes WHERE session_id = ? AND player_id LIKE 'sim%'", [session.id])).map(
+          (v) => `${v.player_id}|${v.category}`
+        )
+      );
+      const shown = teams.filter((t) => t.bricks.length > 0 && t.members.length > 0).map((t) => t.id);
+      let cast = 0;
+      for (const r of rows) {
+        const i = simIndex(r.id);
+        if (secs < 4 + chance(sim.seed, "voteAt", i) * 30) continue;
+        for (const c of GALLERY_CATEGORIES) {
+          if (cast >= VOTES_PER_TICK || voted.has(`${r.id}|${c.key}`)) continue;
+          const teamId = simVote(sim.seed, i, c.key, shown, Number(r.team_id));
+          if (teamId === null) continue;
+          await castVote(r.id, c.key, teamId);
+          cast++;
+        }
+      }
+    }
+  }
+  return status();
+}
+
+export async function setBrickSimPaused(sessionId: number, paused: boolean): Promise<Result> {
+  const sim = await getBrickSim(sessionId);
+  if (!sim) return err("Esta sala no tiene simulación.", 404);
+  if (paused === (sim.paused_ms !== null)) return { ok: true };
+  if (paused) await run("UPDATE sandbox_brick_sims SET paused_ms = ? WHERE session_id = ?", [Date.now(), sessionId]);
+  else
+    await run("UPDATE sandbox_brick_sims SET paused_ms = NULL, started_ms = started_ms + ? WHERE session_id = ?", [Date.now() - sim.paused_ms!, sessionId]);
+  return { ok: true };
+}
+
+/** Suma gente a la sala: entra de una vez, como quien llega tarde. */
+export async function addBrickBots(sessionId: number, n: number): Promise<Result> {
+  const sim = await getBrickSim(sessionId);
+  if (!sim) return err("Esta sala no tiene simulación.", 404);
+  const bots = Math.min(MAX_SESSION_PLAYERS, sim.bots + Math.max(1, Math.round(n)));
+  if (bots === sim.bots) return err(`La sala ya tiene el máximo de ${MAX_SESSION_PLAYERS} personas.`, 409);
+  await run("UPDATE sandbox_brick_sims SET bots = ? WHERE session_id = ?", [bots, sessionId]);
+  return { ok: true };
+}
+
 // --- Lo que hay en el modo demo ------------------------------------------------------------
 
 export interface SandboxMatch {
@@ -510,10 +773,28 @@ export interface SandboxActivity {
   completaron: number;
 }
 
-export async function sandboxOverview(): Promise<{ companyId: number | null; matches: SandboxMatch[]; activities: SandboxActivity[] }> {
+export interface SandboxBrickSession {
+  id: number;
+  mode: string;
+  title: string;
+  pin: string;
+  status: BrickSessionStatus;
+  created_at: string;
+  players: number;
+  teams: number;
+  bots: number | null;
+  crowd: CrowdKind | null;
+}
+
+export async function sandboxOverview(): Promise<{
+  companyId: number | null;
+  matches: SandboxMatch[];
+  activities: SandboxActivity[];
+  rooms: SandboxBrickSession[];
+}> {
   const companyId = await sandboxCompanyId();
-  if (!companyId) return { companyId: null, matches: [], activities: [] };
-  const [matches, activities] = await Promise.all([
+  if (!companyId) return { companyId: null, matches: [], activities: [], rooms: [] };
+  const [matches, activities, rooms] = await Promise.all([
     all<SandboxMatch>(
       `SELECT m.id, m.game_id, g.title AS game_title, m.pin, m.status, m.created_at, s.bots, s.crowd,
               (SELECT COUNT(*) FROM live_players p WHERE p.match_id = m.id AND p.kicked_at IS NULL) AS players
@@ -533,6 +814,16 @@ export async function sandboxOverview(): Promise<{ companyId: number | null; mat
        LEFT JOIN sandbox_activity_sims s ON s.activity_code_id = ac.id
        WHERE ac.company_id = ?
        ORDER BY ac.id DESC LIMIT 30`,
+      [companyId]
+    ),
+    all<Omit<SandboxBrickSession, "title">>(
+      `SELECT bs.id, bs.mode, bs.pin, bs.status, bs.created_at, s.bots, s.crowd,
+              (SELECT COUNT(*) FROM brick_players p WHERE p.session_id = bs.id) AS players,
+              (SELECT COUNT(*) FROM brick_teams t WHERE t.session_id = bs.id) AS teams
+       FROM brick_sessions bs
+       LEFT JOIN sandbox_brick_sims s ON s.session_id = bs.id
+       WHERE bs.company_id = ?
+       ORDER BY bs.id DESC LIMIT 30`,
       [companyId]
     ),
   ]);
@@ -555,10 +846,18 @@ export async function sandboxOverview(): Promise<{ companyId: number | null; mat
       participantes: Number(a.participantes),
       completaron: Number(a.completaron),
     })),
+    rooms: rooms.map((r) => ({
+      ...r,
+      id: Number(r.id),
+      title: getTeamMode(r.mode)?.title ?? r.mode,
+      players: Number(r.players),
+      teams: Number(r.teams),
+      bots: r.bots === null ? null : Number(r.bots),
+    })),
   };
 }
 
-/** Borra todas las partidas y actividades del modo demo, con sus jugadores y respuestas. */
+/** Borra todas las partidas, actividades y salas del modo demo, con sus jugadores y respuestas. */
 export async function resetSandbox(): Promise<void> {
   const companyId = await sandboxCompanyId();
   if (!companyId) return;
@@ -566,6 +865,7 @@ export async function resetSandbox(): Promise<void> {
     [
       { sql: "DELETE FROM live_matches WHERE company_id = ?", args: [companyId] },
       { sql: "DELETE FROM activity_codes WHERE company_id = ?", args: [companyId] },
+      { sql: "DELETE FROM brick_sessions WHERE company_id = ?", args: [companyId] },
     ],
     "write"
   );

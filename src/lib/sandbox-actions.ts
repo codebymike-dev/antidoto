@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { audit, requireSuper } from "./admin-guard";
 import { isArrival, isCrowd } from "./sandbox/crowd";
-import { createActivitySim, createLiveSim, resetSandbox } from "./sandbox/sandbox";
+import { createActivitySim, createBrickSim, createLiveSim, resetSandbox } from "./sandbox/sandbox";
+import { BRICKS_VISIBLE } from "./bricks/visible";
 
 export type DemoState = { error: string } | null;
 
@@ -42,11 +43,32 @@ export async function startActivityDemo(_prev: DemoState, formData: FormData): P
   redirect(`/admin/demo?creada=${encodeURIComponent(res.code)}#actividades`);
 }
 
-/** Vacía el modo demo: partidas y actividades de prueba con todos sus datos. */
+/** Vacía el modo demo: partidas, actividades y salas de prueba con todos sus datos. */
 export async function resetDemo() {
   const user = await requireSuper();
   await resetSandbox();
   await audit("Modo demo vaciado.", user);
   revalidatePath("/admin/demo");
   redirect("/admin/demo?vaciado=1");
+}
+
+/** Abre una sala de construcción en equipo con constructores simulados y lleva al proyector. */
+export async function startBricksDemo(_prev: DemoState, formData: FormData): Promise<DemoState> {
+  const user = await requireSuper();
+  if (!BRICKS_VISIBLE) return { error: "Los juegos de ladrillos están ocultos." };
+  const crowd = formData.get("crowd");
+  const arrival = formData.get("arrival");
+  if (!isCrowd(crowd) || !isArrival(arrival)) return { error: "Elige cómo es el grupo y cómo llega." };
+  const kit = String(formData.get("kit") ?? "");
+  const res = await createBrickSim(user, {
+    mode: String(formData.get("mode") ?? ""),
+    teamSize: Number(formData.get("teamSize")),
+    timeLimit: Number(formData.get("timeLimit")),
+    kit: kit || null,
+    bots: Number(formData.get("bots")),
+    crowd,
+    arrival,
+  });
+  if (!res.ok) return { error: res.error };
+  redirect(`/admin/equipos/${res.sessionId}`);
 }
