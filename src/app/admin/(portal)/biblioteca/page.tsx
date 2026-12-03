@@ -27,7 +27,6 @@ export default async function BibliotecaPage({ searchParams }: { searchParams: P
   const isSuper = user.role === "super";
   const { scenes, builds, games } = await catalogCounts(user);
 
-  const assignedScenes = scenes.filter((i) => i.status?.tone === "ok").length;
   const assignedBuilds = builds.filter((i) => i.status?.tone === "ok").length;
   const ownGames = games.filter((g) => g.origin === "empresa").length;
 
