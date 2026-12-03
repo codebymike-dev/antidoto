@@ -24,6 +24,12 @@ export interface AdminUser {
   notifications_read_at: string | null;
 }
 
+// Nombre que se muestra en el portal (menú lateral y saludo del Inicio). El superadmin es una
+// sola persona y no tiene nombre guardado en la base, así que se fija aquí.
+export function displayName(user: AdminUser): string {
+  return user.role === "empresa" ? user.username : "Maria Paula";
+}
+
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
   const derived = await scrypt(password, salt, KEY_LENGTH);

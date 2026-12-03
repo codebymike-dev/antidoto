@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth";
+import { currentUser, displayName } from "@/lib/auth";
 import { listNotifications } from "@/lib/queries";
 import { getLiveSummary, getSidebarData } from "@/lib/sidebar-data";
 import { NAV_COOKIE } from "@/lib/sidebar-types";
@@ -27,7 +27,7 @@ export default async function PortalLayout({ children }: { children: React.React
 
   return (
     <AdminShell
-      accountName={user.role === "empresa" ? user.username : "Maria Paula"}
+      accountName={displayName(user)}
       accountRole={user.role === "empresa" ? "Admin de empresa" : "Acceso total"}
       showDocs={user.role === "super"}
       sidebar={sidebar}

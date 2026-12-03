@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { currentUser } from "@/lib/auth";
+import { currentUser, displayName } from "@/lib/auth";
 import { getHomeData, type HomeAlert } from "@/lib/home-data";
 import FlapText from "@/components/motion/FlapText";
 import { Icon, KindThumb, KIND_META, Perf, hub as s, type IconName } from "@/components/admin/hub";
@@ -74,7 +74,7 @@ export default async function InicioPage() {
         <p className={s.eyebrow}>{today()}</p>
         <h1 className={s.title}>
           {greeting()}
-          {isSuper ? ", Superadmin" : user.company_name ? `, ${user.company_name}` : ""}
+          {isSuper ? `, ${displayName(user)}` : user.company_name ? `, ${user.company_name}` : ""}
         </h1>
         <p className={s.lead}>{lead}</p>
         <div className={s.actions}>
