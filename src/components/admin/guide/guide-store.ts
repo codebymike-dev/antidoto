@@ -87,3 +87,40 @@ export const guideStore = {
     if (!s.seen) save({ ...s, seen: true });
   },
 };
+
+// --- Panel con la lista de guías -----------------------------------------------------------------
+// Se abre desde el menú lateral o desde el botón de ayuda junto al título de cada pantalla (pedido
+// del 2026-12-03). No se guarda: es solo de esta pestaña.
+
+export interface GuidePanelState {
+  open: boolean;
+  /** Pantalla desde la que se pidió ayuda: el panel muestra primero las guías que pasan por ahí. */
+  scope: string | null;
+}
+
+const CLOSED: GuidePanelState = { open: false, scope: null };
+let panel: GuidePanelState = CLOSED;
+const panelListeners = new Set<() => void>();
+
+function setPanel(next: GuidePanelState) {
+  panel = next;
+  panelListeners.forEach((fn) => fn());
+}
+
+export const guidePanelStore = {
+  subscribe(fn: () => void) {
+    panelListeners.add(fn);
+    return () => {
+      panelListeners.delete(fn);
+    };
+  },
+  get: () => panel,
+  server: () => CLOSED,
+  open(scope: string | null = null) {
+    guideStore.markSeen();
+    setPanel({ open: true, scope });
+  },
+  close() {
+    setPanel(CLOSED);
+  },
+};
