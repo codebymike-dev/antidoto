@@ -66,10 +66,18 @@ async function assignedMissions(user: AdminUser): Promise<Set<string>> {
   return new Set(rows.filter((r) => !r.archivado).map((r) => r.mission_id));
 }
 
+// Una empresa solo ve lo que tiene asignado: hay actividades hechas a la medida de otra
+// empresa y no deben asomarse en su catálogo. Para pedir algo nuevo queda "¿Buscas otro tema?".
+
 export async function listScenes(user: AdminUser): Promise<CatalogItem[]> {
   const isSuper = user.role === "super";
   const [items, assigned] = await Promise.all([listLibrary(user), assignedMissions(user)]);
-  return experienceActivities().map((a) => {
+  const visible = experienceActivities().filter((a) => {
+    if (isSuper) return true;
+    const missionId = items.find((i) => i.def.key === a.key)?.missionId ?? null;
+    return assigned.has(experienceMissionId(a.key)) || (missionId !== null && assigned.has(missionId));
+  });
+  return visible.map((a) => {
     const usage = items.find((i) => i.def.key === a.key)!;
     const risks = a.stations.reduce((n, st) => n + st.risks.length, 0);
     const missionId = experienceMissionId(a.key);
@@ -84,13 +92,11 @@ export async function listScenes(user: AdminUser): Promise<CatalogItem[]> {
       thumb: { type: "scene", scene: a.stations[0].scene },
       note: a.stations.length === 1 ? "1 escena" : `${a.stations.length} estaciones`,
       facts: [plural(risks, "riesgo", "riesgos"), "A su ritmo", "Celular o PC"],
-      usage: isSuper ? (usage.participantes ? people : "Sin jugar aún") : mine ? `${people} de tu equipo` : "Disponible",
+      usage: isSuper ? (usage.participantes ? people : "Sin jugar aún") : `${people} de tu equipo`,
       status: !isSuper && mine ? { label: "ASIGNADA", tone: "ok" } : null,
       action: isSuper
         ? { type: "link", label: "Asignar", href: `/admin/asignar?actividad=${a.key}` }
-        : mine
-          ? { type: "link", label: "Ver resultados", href: `/admin/actividades/${usage.missionId ?? missionId}` }
-          : requestAction(a.name, user.company_name),
+        : { type: "link", label: "Ver resultados", href: `/admin/actividades/${usage.missionId ?? missionId}` },
     };
   });
 }
@@ -99,7 +105,8 @@ export async function listBuilds(user: AdminUser): Promise<CatalogItem[]> {
   if (!BRICKS_VISIBLE) return [];
   const isSuper = user.role === "super";
   const [builds, assigned] = await Promise.all([listBuildLibrary(user), assignedMissions(user)]);
-  const challenges: CatalogItem[] = builds.map(({ def, texts, missionId, participantes, obras }) => {
+  const visible = builds.filter((b) => isSuper || (b.missionId !== null && assigned.has(b.missionId)));
+  const challenges: CatalogItem[] = visible.map(({ def, texts, missionId, participantes, obras }) => {
     const mine = missionId !== null && assigned.has(missionId);
     return {
       key: `reto-${def.key}`,
@@ -114,15 +121,11 @@ export async function listBuilds(user: AdminUser): Promise<CatalogItem[]> {
         ? participantes
           ? `${plural(obras, "obra", "obras")} · ${plural(participantes, "participante", "participantes")}`
           : "Sin jugar aún"
-        : mine
-          ? plural(obras, "obra de tu equipo", "obras de tu equipo")
-          : "Disponible",
+        : plural(obras, "obra de tu equipo", "obras de tu equipo"),
       status: !isSuper && mine ? { label: "ASIGNADA", tone: "ok" } : null,
       action: isSuper
         ? { type: "link", label: "Asignar", href: `/admin/asignar?actividad=${def.key}` }
-        : mine && missionId
-          ? { type: "link", label: "Ver obras", href: `/admin/actividades/${missionId}` }
-          : requestAction(texts.title, user.company_name),
+        : { type: "link", label: "Ver obras", href: `/admin/actividades/${missionId}` },
     };
   });
   const teams: CatalogItem[] = TEAM_MODES.map((mode) => ({
@@ -167,6 +170,18 @@ export async function listLiveGames(user: AdminUser, search = ""): Promise<Catal
       origin: g.company_id === null ? "global" : "empresa",
     };
   });
+}
+
+/** ¿Puede abrir esta actividad de escenas? El superadmin todas; una empresa solo las suyas. */
+export async function canOpenScene(user: AdminUser, activityKey: string): Promise<boolean> {
+  if (user.role === "super") return true;
+  return (await listScenes(user)).some((i) => i.key === activityKey);
+}
+
+/** ¿Puede abrir este reto de construcción? Igual que las escenas. */
+export async function canOpenBuild(user: AdminUser, buildKey: string): Promise<boolean> {
+  if (user.role === "super") return true;
+  return (await listBuilds(user)).some((i) => i.key === `reto-${buildKey}`);
 }
 
 /** Cuántas actividades hay en cada categoría, para la portada. */
