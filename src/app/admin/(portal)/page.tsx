@@ -1,191 +1,291 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
-import { listMissions } from "@/lib/queries";
-import { colors, calSans } from "@/lib/theme";
-import { filledButton } from "@/lib/styles";
-import { SearchIcon, UsersIcon, GridIcon, ArrowRightIcon } from "@/components/icons";
-import DealGrid from "@/components/motion/DealGrid";
+import { getHomeData, type HomeAlert } from "@/lib/home-data";
 import FlapText from "@/components/motion/FlapText";
-import SplitFlap from "@/components/motion/SplitFlap";
-import StatsBoard from "@/components/motion/StatsBoard";
+import { Icon, KindThumb, KIND_META, Perf, hub as s, type IconName } from "@/components/admin/hub";
 
-// Las cifras y los tickets solo giran la primera vez que se abre el tablero en la sesión.
-const INTRO_KEY = "antidoto:tablero-visto";
+// Inicio del portal (rediseño aprobado el 2026-12-02), para el superadmin y para el admin de
+// empresa: accesos rápidos, la sala en vivo, cifras con contexto, actividades en curso, lo que
+// requiere atención, los cierres que vienen y lo nuevo del catálogo.
 
 export const dynamic = "force-dynamic";
 
-export default async function ActividadesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string }>;
-}) {
-  const user = (await currentUser())!;
-  // El admin de empresa entra directo a su empresa.
-  if (user.role === "empresa") redirect(`/admin/empresas/${user.company_id}`);
-  const { q = "" } = await searchParams;
-  const missions = await listMissions(user, q);
+const TZ = "America/Bogota";
 
-  // Totales de lo que se ve (si hay búsqueda, de lo filtrado). El avance se pondera por
-  // participantes: una actividad con 3 personas no pesa lo mismo que una con 300.
-  const grupos = missions.reduce((n, m) => n + m.groupsCount, 0);
-  const participantes = missions.reduce((n, m) => n + m.totalParticipantes, 0);
-  const avance = participantes
-    ? Math.round(missions.reduce((n, m) => n + m.avgAvance * m.totalParticipantes, 0) / participantes)
-    : 0;
+function greeting(): string {
+  const hour = Number(new Intl.DateTimeFormat("es-CO", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(new Date()));
+  if (hour < 12) return "Buenos días";
+  if (hour < 19) return "Buenas tardes";
+  return "Buenas noches";
+}
+
+function today(): string {
+  return new Intl.DateTimeFormat("es-CO", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(new Date());
+}
+
+function plural(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+const ALERT_ICON: Record<HomeAlert["kind"], IconName> = { stale: "pause", empty: "door", closing: "clock" };
+
+export default async function InicioPage() {
+  const user = (await currentUser())!;
+  const isSuper = user.role === "super";
+  const data = await getHomeData(user);
+  const companyId = user.company_id;
+  const featured = data.missions[0];
+
+  const actions: { label: string; hint: string; href: string; icon: IconName }[] = isSuper
+    ? [
+        { label: "Asignar actividad", hint: "Elige una actividad y una empresa", href: "/admin/asignar", icon: "plus" },
+        { label: "Lanzar juego en vivo", hint: "Abre una sala con PIN en un minuto", href: "/admin/biblioteca/juegos", icon: "play" },
+        { label: "Nueva empresa", hint: "Registra un cliente y sus grupos", href: "/admin/empresas/nueva", icon: "building" },
+      ]
+    : [
+        { label: "Lanzar juego en vivo", hint: "Abre una sala con PIN en un minuto", href: "/admin/biblioteca/juegos", icon: "play" },
+        {
+          label: "Ver resultados",
+          hint: "Avance y respuestas por grupo",
+          href: featured ? `/admin/empresas/${companyId}/actividades/${featured.id}` : `/admin/empresas/${companyId}`,
+          icon: "chart",
+        },
+        featured
+          ? { label: "Descargar certificados", hint: "De quienes ya terminaron", href: `/admin/reporte/certificados/${featured.id}/${companyId}`, icon: "report" }
+          : { label: "Explorar la Biblioteca", hint: "Mira qué puede jugar tu equipo", href: "/admin/biblioteca", icon: "map" },
+      ];
+
+  const pending = data.alerts.length;
+  const summary = [
+    data.live ? "1 sala en vivo" : null,
+    data.missions.length ? plural(data.missions.length, "actividad en curso", "actividades en curso") : null,
+    pending ? plural(pending, "cosa por revisar", "cosas por revisar") : null,
+  ].filter(Boolean);
+  const lead =
+    summary.length > 0
+      ? `Hay ${summary.length > 1 ? `${summary.slice(0, -1).join(", ")} y ${summary.at(-1)}` : summary[0]}.`
+      : isSuper
+        ? "No hay nada en curso. Asigna una actividad o lanza un juego en vivo para empezar."
+        : "Tu equipo no tiene actividades abiertas. Mira la Biblioteca o lanza un juego en vivo.";
 
   return (
-    <div>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          gap: 20,
-          flexWrap: "wrap",
-          marginBottom: 16,
-        }}
-      >
-        <div>
-          <h1 style={{ ...calSans, fontSize: 28, margin: "0 0 4px 0", color: colors.ink }}>Actividades</h1>
-          <p style={{ fontSize: 14, color: colors.muted, margin: 0 }}>
-            Misiones activas y el avance de cada grupo participante.
-          </p>
+    <div className={s.page}>
+      <header data-guide="inicio-acciones">
+        <p className={s.eyebrow}>{today()}</p>
+        <h1 className={s.title}>
+          {greeting()}
+          {isSuper ? ", Superadmin" : user.company_name ? `, ${user.company_name}` : ""}
+        </h1>
+        <p className={s.lead}>{lead}</p>
+        <div className={s.actions}>
+          {actions.map((a, i) => (
+            <Link key={a.label} href={a.href} className={i === 0 ? s.actionPrimary : s.action}>
+              <span className={s.ico}>
+                <Icon name={a.icon} size={20} stroke={2.2} />
+              </span>
+              <span>
+                <span className={s.actionLabel}>{a.label}</span>
+                <span className={s.actionHint}>{a.hint}</span>
+              </span>
+            </Link>
+          ))}
         </div>
-        {user.role === "super" && (
-          <Link
-            href="/admin/asignar"
-            className="btn-filled"
-            style={{ ...filledButton, display: "inline-flex", alignItems: "center" }}
-          >
-            ＋ Asignar actividad
-          </Link>
-        )}
-      </div>
+      </header>
 
-      <StatsBoard
-        introKey={INTRO_KEY}
-        stats={[
-          { label: "Actividades", value: String(missions.length) },
-          { label: "Grupos", value: String(grupos) },
-          { label: "Participantes", value: String(participantes) },
-          { label: "Avance promedio", value: `${avance}%` },
-        ]}
-      />
-
-      <form style={{ marginBottom: 20, maxWidth: 320 }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            height: 42,
-            borderRadius: 10,
-            border: `1.5px solid ${colors.border}`,
-            padding: "0 14px",
-            background: "#fff",
-          }}
-        >
-          <span style={{ color: colors.mutedLight, display: "flex" }}>
-            <SearchIcon />
-          </span>
-          <input
-            name="q"
-            defaultValue={q}
-            placeholder="Buscar actividad..."
-            aria-label="Buscar actividad"
-            style={{ border: "none", outline: "none", fontSize: 13.5, width: "100%", background: "none", color: colors.ink }}
-          />
-        </div>
-      </form>
-
-      {missions.length === 0 && (
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            textAlign: "center",
-            gap: 12,
-            maxWidth: 380,
-            margin: "48px auto",
-          }}
-        >
-          <div style={{ fontSize: 13, padding: "14px 16px", borderRadius: 14, background: "#fff", boxShadow: colors.cardShadowSmall }}>
-            <SplitFlap text={q ? "SIN RESULTADOS" : "SIN ACTIVIDADES"} />
+      {data.live && (
+        <section aria-labelledby="en-vivo" className={s.live}>
+          <div className={s.liveInfo}>
+            <span className={s.liveBadge}>
+              <span className={s.livePulse} />
+              EN VIVO AHORA
+            </span>
+            <h2 id="en-vivo" className={s.h2} style={{ fontSize: 22 }}>
+              {data.live.title}
+            </h2>
+            <p className={s.liveMeta}>
+              {[
+                isSuper ? data.live.company : null,
+                data.live.position === null ? "En la sala de espera" : `Pregunta ${data.live.position} de ${data.live.total}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
           </div>
-          <h2 style={{ ...calSans, fontSize: 17, margin: 0, color: colors.ink }}>
-            {q ? "No hay actividades que coincidan" : "Aún no tienes actividades"}
-          </h2>
-          <p style={{ fontSize: 13.5, color: colors.muted, margin: 0, lineHeight: 1.5 }}>
-            {q
-              ? "Prueba con otro término de búsqueda."
-              : "Asigna una actividad a una empresa desde Empresas o desde la Biblioteca."}
-          </p>
-        </div>
+          <div className={s.liveFigure}>
+            <span className={s.liveLabel}>PIN</span>
+            <FlapText text={`${data.live.pin.slice(0, 3)} ${data.live.pin.slice(3)}`} tone="dark" />
+          </div>
+          <div className={s.liveFigure}>
+            <span className={s.liveLabel}>CONECTADOS</span>
+            <FlapText text={String(data.live.players)} tone="dark" />
+          </div>
+          <Link href={`/admin/vivo/${data.live.matchId}`} className={s.liveButton}>
+            Abrir sala
+            <Icon name="arrow" size={16} stroke={2.4} />
+          </Link>
+        </section>
       )}
 
-      <DealGrid storageKey={INTRO_KEY}>
-        {missions.map((m) => (
-          <div key={m.id} className="ticket-slot">
-            <div className="ticket" style={{ padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
-              <Link
-                href={`/admin/actividades/${m.id}`}
-                style={{ display: "flex", flexDirection: "column", gap: 12, color: "inherit", textDecoration: "none", flex: 1 }}
-              >
-                <FlapText text={m.tag} style={{ alignSelf: "flex-start", fontSize: 12 }} />
-                <h3 style={{ ...calSans, fontSize: 17, margin: 0, color: colors.ink }}>{m.title}</h3>
-                <div style={{ display: "flex", gap: 14, fontSize: 12.5, color: colors.muted }}>
-                  <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                    <GridIcon />
-                    {m.groupsCount} {m.groupsCount === 1 ? "grupo" : "grupos"}
-                  </span>
-                  <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                    <UsersIcon />
-                    {m.totalParticipantes} {m.totalParticipantes === 1 ? "participante" : "participantes"}
-                  </span>
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: "auto" }}>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      fontSize: 11.5,
-                      color: colors.muted,
-                      fontWeight: 600,
-                    }}
-                  >
-                    <span>Avance promedio</span>
-                    <FlapText text={`${m.avgAvance}%`} style={{ fontSize: 11 }} />
-                  </div>
-                  <div style={{ height: 7, background: colors.accentTint, borderRadius: 8, overflow: "hidden" }}>
-                    <div
-                      data-bar={m.avgAvance}
-                      style={{
-                        height: "100%",
-                        background: colors.buttonGradient,
-                        borderRadius: 8,
-                        width: `${m.avgAvance}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              </Link>
-              <div className="ticket-perf">
-                <Link
-                  href={`/admin/actividades/${m.id}`}
-                  className="btn-text"
-                  style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, fontWeight: 700, color: colors.accent }}
-                >
-                  Ver detalle
-                  <ArrowRightIcon />
-                </Link>
-              </div>
-            </div>
+      <dl className={s.stats} aria-label="Resumen">
+        {data.stats.map((st) => (
+          <div key={st.label} className={s.stat}>
+            <dt>{st.label}</dt>
+            <dd className={s.statValue}>
+              <FlapText text={st.value} />
+            </dd>
+            <dd className={st.up ? s.statUp : s.statContext}>{st.context}</dd>
           </div>
         ))}
-      </DealGrid>
+      </dl>
+
+      <div className={s.columns}>
+        <section aria-labelledby="en-curso" className={s.mainCol}>
+          <div className={s.sectionHead}>
+            <h2 id="en-curso" className={s.h2}>
+              Actividades en curso
+            </h2>
+            <Link href={isSuper ? "/admin/empresas" : `/admin/empresas/${companyId}#actividades`} className={s.textLink}>
+              {isSuper ? "Ver empresas" : "Ver todas"}
+              <Icon name="chevron" size={14} stroke={2.4} />
+            </Link>
+          </div>
+          {data.missions.length === 0 && (
+            <div className={s.emptyCard}>
+              <strong>Nada en curso por ahora</strong>
+              <p className={s.empty} style={{ margin: 0 }}>
+                {isSuper ? "Cuando asignes una actividad a una empresa, su avance aparece aquí." : "Cuando Antídoto asigne una actividad a tu equipo, su avance aparece aquí."}
+              </p>
+              <Link href={isSuper ? "/admin/asignar" : "/admin/biblioteca"} className={s.cta}>
+                {isSuper ? "Asignar actividad" : "Ver la Biblioteca"}
+              </Link>
+            </div>
+          )}
+          {data.missions.map((m) => (
+            <Link key={m.id} href={`/admin/actividades/${m.id}`} className={s.ticket}>
+              <div className={s.missionTop}>
+                <KindThumb kind={m.kind} className={s.ico} iconSize={24}>
+                  <Icon name={KIND_META[m.kind].icon} size={24} />
+                </KindThumb>
+                <div className={s.missionText}>
+                  <span className={s.tag}>{m.tag}</span>
+                  <span className={s.missionTitle}>{m.title}</span>
+                  <span className={s.meta}>
+                    {[m.where, plural(m.groups, "grupo", "grupos"), plural(m.participantes, "participante", "participantes")].filter(Boolean).join(" · ")}
+                  </span>
+                </div>
+                <div className={s.progress}>
+                  <div className={s.progressHead}>
+                    <span>Avance</span>
+                    <strong>{m.avance}%</strong>
+                  </div>
+                  <div className={s.bar}>
+                    <span style={{ width: `${m.avance}%` }} />
+                  </div>
+                </div>
+              </div>
+              <Perf />
+              <div className={s.stub}>
+                <span>
+                  {[m.pendientes > 0 ? `${plural(m.pendientes, "persona", "personas")} sin terminar` : m.participantes > 0 ? "Todos terminaron" : "Nadie ha entrado aún", m.closing?.toLowerCase()]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+                <span className={s.rowCta}>Ver grupos</span>
+              </div>
+            </Link>
+          ))}
+        </section>
+
+        <div className={s.sideCol}>
+          <section aria-labelledby="atencion" className={s.panel}>
+            <h2 id="atencion" className={s.h2}>
+              <span className={s.dot} style={{ background: "#E8862E" }} />
+              Requiere atención
+            </h2>
+            {data.alerts.length === 0 && <p className={s.empty}>Todo en orden. Aquí aparecen los grupos sin avance, sin gente o a punto de cerrar.</p>}
+            {data.alerts.map((a, i) => (
+              <Link key={i} href={a.href} className={s.row}>
+                <span className={s.alertIco}>
+                  <Icon name={ALERT_ICON[a.kind]} size={18} stroke={2.2} />
+                </span>
+                <span className={s.rowText}>
+                  <span className={s.rowTitle}>{a.title}</span>
+                  <span className={s.meta}>{a.detail}</span>
+                </span>
+                <span className={s.rowCta}>{a.cta}</span>
+              </Link>
+            ))}
+          </section>
+
+          <section aria-labelledby="viene" className={s.panel}>
+            <h2 id="viene" className={s.h2}>
+              Lo que viene
+            </h2>
+            {data.upcoming.length === 0 && <p className={s.empty}>No hay cierres programados. Las fechas de cierre de los grupos aparecen aquí.</p>}
+            {data.upcoming.map((u, i) => (
+              <Link key={i} href={u.href} className={s.row}>
+                <span className={s.date}>
+                  <span className={s.dateDay}>{u.day}</span>
+                  <span className={s.dateMonth}>{u.month}</span>
+                </span>
+                <span className={s.rowText}>
+                  <span className={s.rowTitle}>{u.title}</span>
+                  <span className={s.meta}>{u.detail}</span>
+                </span>
+                {u.pendientes > 0 && (
+                  <span className={s.chip} style={{ background: "#FFF1E3", color: "#A8541A" }}>
+                    {u.pendientes} sin terminar
+                  </span>
+                )}
+              </Link>
+            ))}
+          </section>
+        </div>
+      </div>
+
+      {data.news.length > 0 && (
+        <section aria-labelledby="novedades" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className={s.sectionHead}>
+            <div>
+              <h2 id="novedades" className={s.h2}>
+                Novedades del catálogo
+              </h2>
+              <p className={s.hint}>
+                {isSuper ? "Lo último que se sumó a la Biblioteca, listo para asignar." : "Actividades que puedes pedir a Antídoto para tu equipo."}
+              </p>
+            </div>
+            <Link href="/admin/biblioteca" className={s.textLink}>
+              Ir a la Biblioteca
+              <Icon name="chevron" size={14} stroke={2.4} />
+            </Link>
+          </div>
+          <div className={s.grid}>
+            {data.news.map((n) => (
+              <Link key={n.id} href={n.href} className={s.ticket}>
+                <KindThumb
+                  kind={n.kind}
+                  iconSize={46}
+                  overlay={
+                    <>
+                      <span className={s.thumbChip} style={{ top: 12, left: 12 }}>
+                        {KIND_META[n.kind].name}
+                      </span>
+                      {n.isNew && (
+                        <span className={s.chip} style={{ position: "absolute", top: 12, right: 12, background: "#0F181D", color: "#80DCFF" }}>
+                          NUEVO
+                        </span>
+                      )}
+                    </>
+                  }
+                />
+                <div className={s.cardBody}>
+                  <span className={s.cardTitle}>{n.title}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -27,8 +27,8 @@ export default async function ModoEquipoPage({ params }: { params: Promise<{ mod
 
   return (
     <div>
-      <Link href="/admin/biblioteca?tipo=construccion" style={{ fontSize: 13, color: colors.accentDark, fontWeight: 600 }}>
-        ‹ Biblioteca
+      <Link href="/admin/biblioteca/construccion" style={{ fontSize: 13, color: colors.accentDark, fontWeight: 600 }}>
+        ‹ Construcción 3D
       </Link>
       <div style={{ maxWidth: 680, display: "flex", flexDirection: "column", gap: 8, margin: "14px 0 22px" }}>
         <span style={tagChip}>{mode.tag}</span>

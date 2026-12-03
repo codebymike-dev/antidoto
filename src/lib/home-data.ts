@@ -282,7 +282,7 @@ export async function getHomeData(user: AdminUser): Promise<HomeData> {
     live,
     stats,
     missions,
-    alerts: alerts.slice(0, 4).map(({ weight: _w, ...a }) => a),
+    alerts: alerts.slice(0, 4).map((a) => ({ kind: a.kind, title: a.title, detail: a.detail, cta: a.cta, href: a.href })),
     upcoming,
     news,
   };

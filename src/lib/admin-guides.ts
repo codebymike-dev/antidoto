@@ -242,15 +242,16 @@ export const GUIDES: readonly Guide[] = [
       {
         path: "^/admin/biblioteca$",
         href: "/admin/biblioteca",
-        target: "biblioteca-filtros",
+        target: "biblioteca-categorias",
         title: "La biblioteca",
-        body: "Aquí están todas las actividades. Filtra por tipo: escenas interactivas, construcción o juegos en vivo.",
+        body: "Las actividades están por categoría: escenas interactivas, juegos en vivo y construcción 3D. Entra a «Escenas interactivas».",
       },
       {
-        path: "^/admin/biblioteca$",
+        path: "^/admin/biblioteca/escenas$",
+        href: "/admin/biblioteca/escenas",
         target: "biblioteca-escena",
         title: "Abre una escena",
-        body: "Toca la imagen o «Ver estaciones».",
+        body: "Toca la imagen o el nombre de la escena.",
       },
       {
         path: "^/admin/biblioteca/actividad/[^/]+$",
@@ -266,7 +267,7 @@ export const GUIDES: readonly Guide[] = [
         body: "Toca «Editar textos» en la estación que quieres cambiar.",
       },
       {
-        path: "^/admin/biblioteca/(?!actividad/|construccion/|equipos/)[^/]+$",
+        path: "^/admin/biblioteca/(?!actividad/|construccion|equipos/|escenas$|juegos$)[^/]+$",
         target: "riesgo",
         title: "Cambia y guarda cada riesgo",
         body: "Título, pregunta, opciones (marca la correcta), explicación y buena práctica. Guarda cada riesgo por separado; «Restaurar el texto original» lo deshace. El cambio aplica a todas las empresas.",

@@ -65,7 +65,7 @@ export function KindThumb({
   overlay?: ReactNode;
 }) {
   return (
-    <span className={`${className} ${s[kind]}`}>
+    <span className={`${className} ${s[kind]}${children ? ` ${s.thumbArt}` : ""}`}>
       {children ?? (
         <span className={s.thumbIcon}>
           <Icon name={KIND_META[kind].icon} size={iconSize} stroke={1.4} />

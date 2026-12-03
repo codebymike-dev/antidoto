@@ -376,7 +376,7 @@ export default function HostScreen({ initial, joinHost, joinUrl }: Props) {
       </div>
 
       <header className={styles.top}>
-        <Link href="/admin/biblioteca?tipo=construccion" className={styles.back}>
+        <Link href="/admin/biblioteca/construccion" className={styles.back}>
           ‹ Biblioteca
         </Link>
         <div className={styles.titleBox}>

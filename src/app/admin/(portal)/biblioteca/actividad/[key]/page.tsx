@@ -39,8 +39,8 @@ export default async function ActividadPage({ params }: { params: Promise<{ key:
 
   return (
     <div>
-      <Link href="/admin/biblioteca" style={{ fontSize: 13, color: colors.accentDark, fontWeight: 600 }}>
-        ‹ Biblioteca
+      <Link href="/admin/biblioteca/escenas" style={{ fontSize: 13, color: colors.accentDark, fontWeight: 600 }}>
+        ‹ Escenas interactivas
       </Link>
       <div
         style={{

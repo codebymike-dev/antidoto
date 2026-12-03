@@ -40,8 +40,8 @@ export default async function RetoPage({ params }: { params: Promise<{ key: stri
 
   return (
     <div>
-      <Link href="/admin/biblioteca?tipo=construccion" style={{ fontSize: 13, color: colors.accentDark, fontWeight: 600 }}>
-        ‹ Biblioteca
+      <Link href="/admin/biblioteca/construccion" style={{ fontSize: 13, color: colors.accentDark, fontWeight: 600 }}>
+        ‹ Construcción 3D
       </Link>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 20, flexWrap: "wrap", margin: "14px 0 22px" }}>
         <div style={{ maxWidth: 640, display: "flex", flexDirection: "column", gap: 8 }}>

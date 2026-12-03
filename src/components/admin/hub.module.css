@@ -360,6 +360,9 @@ a.ticket:hover {
 
 .stat dd {
   margin: 0;
+}
+
+.statValue {
   font-size: 24px;
 }
 
@@ -570,6 +573,11 @@ a.row:hover .rowCta {
   opacity: 0.18;
 }
 
+/* Con la escena o los ladrillos dibujados, sin trama encima. */
+.thumbArt::before {
+  display: none;
+}
+
 .thumbIcon {
   position: absolute;
   inset: 0;
@@ -720,9 +728,18 @@ a.row:hover .rowCta {
 }
 
 .crumbs a {
-  composes: textLink;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  color: var(--accent);
+  text-decoration: none;
   font-size: 13.5px;
   font-weight: 600;
+}
+
+.crumbs a:hover {
+  color: var(--accent-dark);
 }
 
 .hero {
@@ -950,6 +967,7 @@ a.row:hover .rowCta {
 
 .card {
   composes: ticket;
+  flex: 1;
 }
 
 .cardFacts {
