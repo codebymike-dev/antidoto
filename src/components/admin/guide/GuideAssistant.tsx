@@ -125,13 +125,13 @@ export default function GuideAssistant({ role, companyId, variant = "sidebar" }:
   );
 }
 
-/** Anillo con cuántas guías van hechas. */
+/** Ícono de ayuda: un signo de interrogación dentro del anillo que marca cuántas guías van hechas. */
 function GuideRing({ done, total }: { done: number; total: number }) {
-  const r = 15;
+  const r = 16;
   const len = 2 * Math.PI * r;
   return (
     <svg aria-hidden width="22" height="22" viewBox="0 0 36 36" style={{ flex: "none" }}>
-      <circle cx="18" cy="18" r={r} fill="none" stroke="rgba(255,255,255,.14)" strokeWidth="4" />
+      <circle cx="18" cy="18" r={r} fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="2.5" />
       {done > 0 && (
         <circle
           cx="18"
@@ -139,12 +139,21 @@ function GuideRing({ done, total }: { done: number; total: number }) {
           r={r}
           fill="none"
           stroke="#3BC8F3"
-          strokeWidth="4"
+          strokeWidth="2.5"
           strokeLinecap="round"
           strokeDasharray={`${(len * done) / Math.max(1, total)} ${len}`}
           transform="rotate(-90 18 18)"
         />
       )}
+      <path
+        d="M13.4 14.2a4.8 4.8 0 1 1 6.7 4.4c-1.3.6-2.1 1.6-2.1 3v.9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="18" cy="27" r="1.9" fill="currentColor" />
     </svg>
   );
 }

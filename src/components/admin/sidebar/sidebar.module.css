@@ -908,6 +908,15 @@
   font-weight: 700;
 }
 
+.monoLogo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: inherit;
+}
+
 .railMono {
   width: 34px;
   height: 34px;

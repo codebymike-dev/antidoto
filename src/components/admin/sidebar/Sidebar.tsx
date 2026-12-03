@@ -450,10 +450,20 @@ function CompaniesFly({ data }: { data: SuperSidebar }) {
 
 // --- Empresas fijadas --------------------------------------------------------------------
 
+/** Con logo: placa del fondo para el que está pensado. Sin logo: iniciales sobre su color. */
+function monoStyle(c: SidebarCompany) {
+  if (!c.logoUrl) return { background: c.color, color: c.ink };
+  return { background: c.logoSurface === "oscuro" ? "#0F181D" : "#fff", color: c.ink };
+}
+
+function MonoFace({ c }: { c: SidebarCompany }) {
+  return c.logoUrl ? <img src={c.logoUrl} alt="" className={s.monoLogo} /> : <>{c.initials}</>;
+}
+
 function Mono({ c, big = false }: { c: SidebarCompany; big?: boolean }) {
   return (
-    <span className={`${s.mono} ${big ? s.railMono : ""}`} style={{ background: c.color, color: c.ink }} aria-hidden>
-      {c.initials}
+    <span className={`${s.mono} ${big ? s.railMono : ""}`} style={monoStyle(c)} aria-hidden>
+      <MonoFace c={c} />
     </span>
   );
 }
@@ -469,8 +479,8 @@ function Pinned({ data, pathname, rail }: { data: SuperSidebar; pathname: string
       <>
         <div className={s.sep} />
         {data.pinned.map((c) => (
-          <Link key={c.id} href={`/admin/empresas/${c.id}`} className={`${s.mono} ${s.railMono} ${s.hasTip}`} style={{ background: c.color, color: c.ink }} aria-label={c.name}>
-            {c.initials}
+          <Link key={c.id} href={`/admin/empresas/${c.id}`} className={`${s.mono} ${s.railMono} ${s.hasTip}`} style={monoStyle(c)} aria-label={c.name}>
+            <MonoFace c={c} />
             <span className={s.tip}>
               {c.name} <em>{c.avance}%</em>
             </span>
