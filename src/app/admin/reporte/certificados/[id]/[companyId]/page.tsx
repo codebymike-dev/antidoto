@@ -5,6 +5,8 @@ import { currentUser } from "@/lib/auth";
 import { getCompany, getMission, listCertificates } from "@/lib/queries";
 import { getCompanyBrand } from "@/lib/company-brand";
 import { getCertificateConfig } from "@/lib/certificate-data";
+import { getIssuerConfig } from "@/lib/issuer-data";
+import { DEFAULT_CERTIFICATE } from "@/lib/certificate-config";
 import { brandCssVars, brandPalette } from "@/lib/brand-palette";
 import { certificateDate, certificateFolio, normalizeFolio } from "@/lib/certificate";
 import { colors, calSans } from "@/lib/theme";
@@ -36,11 +38,13 @@ export default async function CertificadosPage({
   // Un admin de empresa solo emite los certificados de la suya.
   if (user.role === "empresa" && user.company_id !== companyId) notFound();
 
+  const issuer = await getIssuerConfig();
   const [mission, company, brand, config] = await Promise.all([
     getMission(id),
     getCompany(companyId),
     getCompanyBrand(companyId),
-    getCertificateConfig(companyId),
+    // Sin certificado propio, la empresa usa el título elegido en Ajustes.
+    getCertificateConfig(companyId, { ...DEFAULT_CERTIFICATE, title: issuer.title }),
   ]);
   if (!mission || !company || company.archived) notFound();
 
@@ -110,6 +114,7 @@ export default async function CertificadosPage({
               date={certificateDate(c.completed_at)}
               folio={c.folio}
               config={config}
+              issuer={issuer}
             />
           </div>
         </section>

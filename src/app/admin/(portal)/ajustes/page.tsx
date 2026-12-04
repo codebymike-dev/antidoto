@@ -7,11 +7,16 @@ import { colors, calSans } from "@/lib/theme";
 import { filledButton, tabButton, tabButtonActive } from "@/lib/styles";
 import type { AdminUser } from "@/lib/auth";
 import PortalUsersPanel from "@/components/admin/users/PortalUsersPanel";
+import IssuerEditor from "@/components/admin/IssuerEditor";
+import CertificateSheet from "@/components/report/CertificateSheet";
+import { getIssuerConfig } from "@/lib/issuer-data";
+import { DEFAULT_CERTIFICATE } from "@/lib/certificate-config";
 
 export const dynamic = "force-dynamic";
 
 const TABS = [
   { key: "legal", label: "Textos legales" },
+  { key: "certificado", label: "Certificado" },
   { key: "superadmins", label: "Superadmins" },
   { key: "historial", label: "Historial de cambios" },
 ] as const;
@@ -23,7 +28,7 @@ function formatDate(iso: string | null) {
   return date.toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-/** Lo que no es del día a día: textos legales, superadmins e historial. Solo superadmin. */
+/** Lo que no es del día a día: textos legales, certificado, superadmins e historial. Solo superadmin. */
 export default async function AjustesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const user = await requireSuper();
   const { tab } = await searchParams;
@@ -52,6 +57,7 @@ export default async function AjustesPage({ searchParams }: { searchParams: Prom
       </div>
 
       {active === "legal" && <LegalTab />}
+      {active === "certificado" && <CertificateTab />}
       {active === "superadmins" && <SupersTab user={user} />}
       {active === "historial" && <AuditTab user={user} />}
     </div>
@@ -99,6 +105,44 @@ async function LegalTab() {
       <span style={{ fontSize: 12, color: colors.muted }}>
         Este texto se muestra a los participantes desde el enlace de política en la pantalla de ingreso.
       </span>
+    </div>
+  );
+}
+
+// La hoja mide 297 x 210 mm (unos 1123 x 794 px); la muestra se ve a escala.
+const PREVIEW_SCALE = 0.6;
+
+/** Quién emite los certificados y con qué licencia, con una muestra de cómo queda la hoja. */
+async function CertificateTab() {
+  const issuer = await getIssuerConfig();
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <section style={{ background: "#fff", borderRadius: 18, padding: 22, boxShadow: colors.cardShadowSmall, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div>
+          <h3 style={{ ...calSans, fontSize: 17, margin: 0, color: colors.ink, fontWeight: 400 }}>Así se ve</h3>
+          <p style={{ margin: "4px 0 0", fontSize: 13, lineHeight: 1.55, color: colors.inkSoft }}>
+            Una muestra con datos de ejemplo. Al guardar se actualiza; cada empresa le pone encima su logo y sus colores.
+          </p>
+        </div>
+        <div style={{ overflow: "hidden", borderRadius: 10, background: "#E9EEF0", padding: 16 }}>
+          <div style={{ width: `calc(297mm * ${PREVIEW_SCALE})`, height: `calc(210mm * ${PREVIEW_SCALE})`, maxWidth: "100%", overflow: "hidden" }}>
+            <div aria-hidden style={{ transform: `scale(${PREVIEW_SCALE})`, transformOrigin: "top left", width: "297mm" }}>
+              <CertificateSheet
+                brand={null}
+                companyName="Empresa de ejemplo"
+                activity="Ruta del café"
+                name="Nombre de la persona"
+                cargo="Auxiliar de bodega"
+                date="4 de diciembre de 2026"
+                folio="7F3A-91C2"
+                config={{ ...DEFAULT_CERTIFICATE, title: issuer.title }}
+                issuer={issuer}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+      <IssuerEditor initial={issuer} />
     </div>
   );
 }

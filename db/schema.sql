@@ -316,6 +316,35 @@ CREATE TABLE IF NOT EXISTS company_certificate (
   updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Quien emite los certificados: Antídoto, con su licencia SST (pedido del 2026-12-04). Una
+-- sola fila (id = 1) que edita el superadmin en Ajustes. Sin fila, se usan los datos de
+-- DEFAULT_ISSUER en src/lib/issuer-config.ts.
+CREATE TABLE IF NOT EXISTS issuer_certificate (
+  id                 INTEGER PRIMARY KEY CHECK (id = 1),
+  title              TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 60),
+  legal_name         TEXT NOT NULL CHECK (length(legal_name) BETWEEN 1 AND 120),
+  nit                TEXT NOT NULL CHECK (length(nit) BETWEEN 1 AND 30),
+  license_resolution TEXT CHECK (license_resolution IS NULL OR length(license_resolution) <= 40),
+  -- "YYYY-MM-DD".
+  license_date       TEXT CHECK (license_date IS NULL OR license_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  license_authority  TEXT CHECK (license_authority IS NULL OR length(license_authority) <= 120),
+  license_field      TEXT CHECK (license_field IS NULL OR length(license_field) <= 160),
+  -- Null = la licencia está a nombre de la razón social.
+  license_holder     TEXT CHECK (license_holder IS NULL OR length(license_holder) <= 120),
+  show_license       INTEGER NOT NULL DEFAULT 1,
+  legal_note         TEXT NOT NULL DEFAULT '' CHECK (length(legal_note) <= 300),
+  show_legal_note    INTEGER NOT NULL DEFAULT 1,
+  signer_name        TEXT CHECK (signer_name IS NULL OR length(signer_name) <= 80),
+  signer_role        TEXT CHECK (signer_role IS NULL OR length(signer_role) <= 80),
+  -- Licencia SST propia de quien firma (persona natural).
+  signer_license     TEXT CHECK (signer_license IS NULL OR length(signer_license) <= 60),
+  signature          BLOB,
+  signature_mime     TEXT CHECK (signature_mime IS NULL OR signature_mime IN ('image/png', 'image/jpeg', 'image/webp', 'image/svg+xml')),
+  signature_version  TEXT,
+  updated_by         INTEGER REFERENCES admin_users(id) ON DELETE SET NULL,
+  updated_at         TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- --- Archivo ---------------------------------------------------------------------
 -- Archivar esconde sin borrar: los resultados de los participantes se conservan y se
 -- puede restaurar. Tablas aparte y no columnas nuevas: el esquema solo usa CREATE IF NOT EXISTS.

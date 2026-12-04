@@ -22,15 +22,18 @@ interface Row {
   signature_version: string | null;
 }
 
-/** Configuración del certificado de la empresa, o la de siempre si nunca lo ha ajustado. */
-export async function getCertificateConfig(companyId: number): Promise<CertificateConfig> {
+/**
+ * Configuración del certificado de la empresa, o `fallback` si nunca lo ha ajustado (por
+ * defecto, la de siempre; la página de certificados le pasa el título elegido en Ajustes).
+ */
+export async function getCertificateConfig(companyId: number, fallback: CertificateConfig = DEFAULT_CERTIFICATE): Promise<CertificateConfig> {
   const row = await one<Row>(
     `SELECT title, intro, reason, show_date, show_cargo, show_folio, show_logo, show_decor, show_seal,
             primary_color, secondary_color, signer_name, signer_role, signature_version
      FROM company_certificate WHERE company_id = ?`,
     [companyId]
   );
-  if (!row) return DEFAULT_CERTIFICATE;
+  if (!row) return fallback;
   return {
     title: row.title,
     intro: row.intro,
